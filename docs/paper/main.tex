@@ -12,10 +12,12 @@
 \usepackage[authoryear,longnamesfirst]{natbib}
 \usepackage{url}
 \usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,decorations.pathreplacing}
 
 \hypersetup{hypertexnames=false}
 
-\graphicspath{{figs/}{img/}}
+\graphicspath{{figs/}}
 
 \theoremstyle{plain}
 \newtheorem{theorem}{Teorema}[section]
@@ -60,15 +62,17 @@
 }
 
 \begin{abstract}
-Métodos de interpretabilidade pós-hoc costumam operar sobre uma única fonte de informação do modelo e raramente declaram que tipo de afirmação cada leitura sustenta. Este trabalho propõe o Fannar, um método geométrico, pós-hoc e de forma modelo-agnóstica, que associa a cada objeto fontes extraídas do modelo, representa a similaridade em cada fonte por um núcleo positivamente definido e compõe as matrizes de Gram pelo produto de Hadamard, o que realiza o produto tensorial dos RKHS correspondentes. A construção induz uma pseudométrica e uma decomposição da energia espectral bem definidas. A sua utilidade interpretativa é avaliada empiricamente por um protocolo que acompanha cada leitura de uma referência externa e de um piso de nulidade, em vinte bases tabulares, no Oxford-IIIT Pet e no CIFAR-100, com perceptrons multicamadas residuais, ResNet, transformador de visão e árvores de decisão. As fontes são uma escolha, e a instanciação avaliada é uma entre muitas possíveis. Nela, a geometria reflete a decisão e o erro do modelo acima do piso em todas as bases e arquiteturas, concentra as direções de classe em poucos modos e acompanha a hierarquia semântica das classes, que o modelo nunca recebe. A composição acrescenta o gradiente às ativações nas redes convolucionais, e a normalização angular de cada fonte é a escolha decisiva. Quando a decisão do modelo é nítida, a leitura contrastiva supera o SHAP e o LIME e concorda com o valor de Shapley exato a um custo linear no número de atributos, contra exponencial. Aplicado a uma árvore de decisão apenas pela troca das fontes, o método recupera o nó de separação acima do Shapley exato, inclusive numa base de crédito em que a decisão do perceptron multicamadas é fraca e a sua leitura de pares não se sustenta, e, aplicado passo a passo, constrói contrafactuais mais próximos dos dados reais do que um gerador por amostragem. Os resultados indicam que a abordagem é promissora e delimitam as condições em que cada leitura vale.
+Métodos de interpretabilidade pós-hoc costumam operar sobre uma única fonte de informação do modelo e raramente declaram que tipo de afirmação cada leitura sustenta. Este trabalho propõe o Fannar, um método geométrico, pós-hoc e de forma modelo-agnóstica, que associa a cada objeto fontes extraídas do modelo, representa a similaridade em cada fonte por um núcleo positivamente definido e compõe as matrizes de Gram pelo produto de Hadamard, o que realiza o produto tensorial dos RKHS correspondentes. A construção induz uma pseudométrica e uma decomposição da energia espectral bem definidas. A sua utilidade interpretativa é avaliada empiricamente por um protocolo que acompanha cada leitura de uma referência externa e de um piso de nulidade, em quinze bases tabulares e dezesseis de imagens, selecionadas por critérios fixados antes das medições, e em bases escolhidas pelas anotações que cada pergunta exige, com perceptrons multicamadas residuais (MLP), ResNet, árvores de decisão e florestas aleatórias. As fontes são uma escolha, e a instanciação avaliada é uma entre muitas possíveis.
+% [RESULTADOS SUSPENSOS] comentado até os testes serem refeitos
+% Nela, a geometria reflete a decisão e o erro do modelo acima do piso em todas as bases e arquiteturas, concentra as direções de classe em poucos modos e acompanha a hierarquia semântica das classes, que o modelo nunca recebe. A composição acrescenta o gradiente às ativações nas redes convolucionais, e a normalização angular de cada fonte é a escolha decisiva. Quando a decisão do modelo é nítida, a leitura contrastiva supera o SHAP e o LIME e concorda com o valor de Shapley exato a um custo linear no número de atributos, contra exponencial. Aplicado a uma árvore de decisão apenas pela troca das fontes, o método recupera o nó de separação acima do Shapley exato, inclusive numa base de crédito em que a decisão do MLP é fraca e a sua leitura de pares não se sustenta, e, aplicado passo a passo, constrói contrafactuais mais próximos dos dados reais do que um gerador por amostragem. Os resultados indicam que a abordagem é promissora e delimitam as condições em que cada leitura vale.
 \end{abstract}
 
 \begin{highlights}
 \item Fontes do modelo compostas por produto de Hadamard definem um único RKHS.
-\item A geometria prevê a decisão e o erro do modelo acima de um piso de nulidade.
-\item A geometria reflete o comportamento do modelo, mas não o antecipa.
-\item O produto de Hadamard equivale à soma. A normalização angular é decisiva.
-\item A leitura contrastiva supera SHAP e LIME e perde para o Shapley exato.
+% \item A geometria prevê a decisão e o erro do modelo acima de um piso de nulidade.
+% \item A geometria reflete o comportamento do modelo, mas não o antecipa.
+% \item O produto de Hadamard equivale à soma. A normalização angular é decisiva.
+% \item A leitura contrastiva supera SHAP e LIME e perde para o Shapley exato.
 \end{highlights}
 
 \begin{keywords}
@@ -83,10 +87,11 @@ interpretabilidade mecanicista \sep inteligência artificial explicável \sep es
 \input{theory}
 \input{kernel_pipeline}
 \input{representation_geometry}
+\input{spectral_energy}
 \input{methodology}
 \input{results}
-\input{discussion}
-\input{conclusion}
+% \input{discussion}  % suspenso até os testes serem refeitos
+% \input{conclusion}  % suspenso até os testes serem refeitos
 
 
 \section*{Declarações}

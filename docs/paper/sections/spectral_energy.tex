@@ -1,0 +1,94 @@
+
+\subsection{Subespaço espectral e energia ortogonal}\label{subsec:spectral}
+
+A geometria descreve as relações entre as representações. Resta caracterizar como a energia de cada representação se distribui entre os modos espectrais, distinguindo as direções dominantes daquelas excluídas por um truncamento. Essa caracterização parte da decomposição de Mercer e da sua aproximação amostral (Subseção \ref{subsec:mercer}), aplicada à Gram transformada $\mathbf{G}$, de modo que o objeto analisado é a geometria do pipeline, e não o \textit{kernel} produto original. Além disso, as amostras vêm de um conjunto de avaliação fixo, e não de uma amostragem independente, e as quantidades espectrais devem ser lidas como propriedades da amostra analisada, cuja ligação com o operador $L_K$ é apenas assintótica.
+
+\paragraph*{Subespaço espectral retido} Retêm-se os $r$ modos de maior autovalor,
+\begin{equation}\label{eq:V_r}
+    V_r = \mathrm{span}\left(\sqrt{\lambda_1}\,\psi_1, \dots, \sqrt{\lambda_r}\,\psi_r\right) \subset \mathcal{H}_K,
+\end{equation}
+em que o número $r$ de modos precisa ser escolhido. Uma primeira regra fixa um limiar $\tau \in (0,1)$ e toma o menor número de modos cuja energia acumulada atinja essa proporção, como na análise de componentes principais no espaço de características \citep{Scholkopf1998}:
+\begin{equation}\label{eq:r_threshold}
+    r = \min\left\{ r' : \frac{\sum_{k=1}^{r'} \lambda_k}{\sum_k \lambda_k} \geq \tau \right\}.
+\end{equation}
+Uma segunda regra, que não exige limiar, é a razão de participação
+\begin{equation}\label{eq:r_participation}
+    r = \operatorname{round}\left( \frac{\left(\sum_k \lambda_k\right)^2}{\sum_k \lambda_k^2} \right),
+\end{equation}
+que vale $q$ para um espectro com $q$ autovalores iguais e $1$ para um núcleo de posto um, contando os modos efetivamente ativos. A regra empregada em cada experimento é indicada na Subseção \ref{subsec:experimentos}. Em ambas, o complemento ortogonal $V_r^\perp$ contém as direções de $\mathcal{H}_K$ excluídas pelo truncamento.
+
+\paragraph*{Energia de uma amostra} Como $\{\sqrt{\lambda_k}\psi_k\}_{\lambda_k>0}$ é uma base ortonormal de $\mathcal{H}_K$, a expansão de Mercer dá à representação canônica $u_z = K(\cdot,z)$ a coordenada $\sqrt{\lambda_k}\,\psi_k(z)$ no $k$-ésimo modo, cuja energia é, portanto, $\lambda_k\,\psi_k(z)^2$. Pela decomposição ortogonal \eqref{eq:ortho_decomp}, a energia total se divide entre o subespaço retido e o seu complemento,
+\begin{equation}\label{eq:energy_split}
+    K(z,z) = \|u_z\|_{\mathcal{H}_K}^2 = \underbrace{\sum_{k\leq r} \lambda_k\,\psi_k(z)^2}_{E_\parallel(z)} + \underbrace{\sum_{k>r} \lambda_k\,\psi_k(z)^2}_{E_\perp(z)},
+\end{equation}
+e, para $K(z,z)>0$, define-se a \emph{razão de energia ortogonal}
+\begin{equation}\label{eq:e_ratio}
+    E_{\mathrm{ratio}}(z) = \frac{E_\perp(z)}{K(z,z)} \in [0,1],
+\end{equation}
+que vale $0$ quando a representação pertence integralmente a $V_r$, $1$ quando pertence integralmente a $V_r^\perp$, e valores intermediários quando a sua energia está distribuída entre os modos retidos e os excluídos.
+
+\paragraph*{Formulação empírica} Com a decomposição espectral $\mathbf{G} = V\Lambda V^\top$ da Gram transformada, análoga à da Equação \eqref{eq:empirical_eigendecomposition}, tem-se $G_{ii} = \sum_{k=1}^{n} \widehat{\lambda}_k V_{ik}^2$, e a energia do objeto $i$ no modo $k$ é $\widehat{\lambda}_k V_{ik}^2$. As energias retida e ortogonal e a razão empírica são, assim,
+\begin{equation}\label{eq:empirical_energies}
+    \widehat{E}_{i,\parallel} = \sum_{k=1}^{r} \widehat{\lambda}_k V_{ik}^2, \qquad
+    \widehat{E}_{i,\perp} = \sum_{k=r+1}^{n} \widehat{\lambda}_k V_{ik}^2, \qquad
+    \widehat{E}_{\mathrm{ratio}}(z_i) = \frac{\widehat{E}_{i,\perp}}{G_{ii}},
+\end{equation}
+calculadas conforme o Algoritmo \ref{alg:energia}.
+
+\begin{algorithm}[htbp]
+\caption{Subespaço retido e razão de energia ortogonal}
+\label{alg:energia}
+\begin{algorithmic}[1]
+\Require $\mathbf{G} \in \mathbb{S}_+^n$, regra para $r$ (razão de participação ou limiar $\tau \in (0,1)$)
+\Ensure $r$ e $\widehat{E}_{\mathrm{ratio}}(z_i)$, $i = 1,\dots,n$
+\State $V, \Lambda \gets$ decomposição espectral de $\mathbf{G}$, com $\widehat{\lambda}_1 \geq \cdots \geq \widehat{\lambda}_n$
+\If{razão de participação}
+    \State $r \gets \operatorname{round}\bigl( (\sum_{k=1}^{n} \widehat{\lambda}_k)^2 \big/ \sum_{k=1}^{n} \widehat{\lambda}_k^2 \bigr)$ \Comment{Equação \eqref{eq:r_participation}}
+\Else
+    \State $r \gets \min\{\, r' : \sum_{k=1}^{r'} \widehat{\lambda}_k \big/ \sum_{k=1}^{n} \widehat{\lambda}_k \geq \tau \,\}$ \Comment{Equação \eqref{eq:r_threshold}}
+\EndIf
+\For{$i = 1,\dots,n$}
+    \State $\widehat{E}_{i,\perp} \gets \sum_{k=r+1}^{n} \widehat{\lambda}_k V_{ik}^2$
+    \State $\widehat{E}_{\mathrm{ratio}}(z_i) \gets \widehat{E}_{i,\perp} / G_{ii}$
+\EndFor
+\end{algorithmic}
+\end{algorithm}
+
+\begin{remark}[Diagnóstico via energia espectral]\label{rem:diagnostic}
+Valores altos de $\widehat{E}_{\mathrm{ratio}}$ indicam baixa representação do objeto pelo subespaço retido, e não ausência de representação no RKHS completo. Além de calculadas por objeto, essas quantidades podem ser avaliadas sobre componentes localizadas da entrada ou sobre representações obtidas por perturbações controladas. Nesse caso, a distribuição espacial da energia retida, ou da variação energética induzida por cada componente, define um campo escalar sobre a entrada, a partir do qual são construídos os mapas de calor e as suas curvas de nível, que mostram as regiões que mais contribuem para os modos retidos.
+\end{remark}
+
+\subsection{Custo computacional}\label{subsec:custo}
+
+Esta subseção analisa o custo assintótico do método em si, isto é, do Algoritmo \ref{alg:pipeline}, das leituras geométricas da Subseção \ref{sec:representation_geometry} e do Algoritmo \ref{alg:energia}. O custo de obter as fontes depende do modelo analisado; nas redes neurais da Seção \ref{sec:metodologia}, é de uma passagem direta e uma reversa por objeto \citep{GriewankWalther2008}. Sejam $n$ o número de objetos, $d$ o número de fontes, $c_l$ o custo de avaliar o \textit{kernel} $k_l$ sobre um par de objetos, $r$ o número de modos retidos e $k$ o número de vizinhos. Com \textit{kernels} lineares, angulares ou gaussianos sobre representações de dimensão $\mathrm{dim}_l$, tem-se $c_l = \Theta(\mathrm{dim}_l)$, e denota-se $\mathrm{dim} = \sum_l \mathrm{dim}_l$. Os algoritmos são determinísticos e executam as mesmas operações para dados de mesma dimensão, de modo que o seu custo é descrito por um limite justo $\Theta$, enquanto o limite inferior $\Omega$ se refere ao \textit{problema}, isto é, ao mínimo que qualquer algoritmo precisa gastar para produzir a mesma saída \citep{Cormen2009}.
+
+\textbf{Construção da matriz de Gram.} O Algoritmo \ref{alg:pipeline} avalia o \textit{kernel} de cada fonte sobre os $n(n+1)/2$ pares distintos, o que custa $\Theta(n^2 c_l)$ por fonte e $\Theta(n^2 \mathrm{dim})$ no total. As transformações por componente utilizadas neste trabalho, a normalização angular $T_a$, o deslocamento por $\mathbf{J}$, o centragem $T_c$ e a normalização por traço $T_{\mathrm{tr}}$, operam entrada a entrada ou por somas de linhas e colunas, e custam $\Theta(n^2)$ cada uma. O centragem, em particular, não exige os produtos $H\widetilde{\mathbf{G}}H$, visto que $(H\widetilde{\mathbf{G}}H)_{ij} = \widetilde{G}_{ij} - \bar{g}_i - \bar{g}_j + \bar{g}$, em que $\bar{g}_i$ é a média da linha $i$ e $\bar{g}$ a média de todas as entradas. O produto de Hadamard das $d$ componentes custa $\Theta(d\,n^2)$. Sendo assim, com transformações entrada a entrada, a construção custa $\Theta(n^2 \mathrm{dim})$ em tempo e $\Theta(n^2)$ em memória, visto que as fontes podem ser processadas uma de cada vez. As transformações espectrais da Equação \eqref{eq:spectral_transformation} exigem uma decomposição espectral e custam $\Theta(n^3)$ \citep{GolubVanLoan2013}. Qualquer algoritmo que produza $\mathbf{G}$ precisa escrever as suas $n(n+1)/2$ entradas e ler as $n\,\mathrm{dim}$ coordenadas das fontes, de modo que o problema tem limite inferior $\Omega(n^2 + n\,\mathrm{dim})$. A distância entre esse limite e $\Theta(n^2 \mathrm{dim})$ é exatamente o custo do produto $XX^\top$ das representações, que algoritmos rápidos de multiplicação de matrizes reduzem apenas assintoticamente.
+
+\textbf{Geometria.} Cada entrada da matriz de distâncias é obtida da Equação \eqref{eq:gram_distance} em tempo constante, e a matriz inteira custa $\Theta(n^2)$. Como a saída tem $n^2$ entradas, esse custo coincide com o limite inferior $\Omega(n^2)$, isto é, a construção da geometria é ótima. A vizinhança $\mathcal{N}_k(i_0)$ e a faixa de nível $\Gamma_{\rho,\delta}(i_0)$ de uma referência exigem apenas a linha $i_0$ da matriz e custam $\Theta(n)$, a primeira por seleção em tempo linear \citep{Cormen2009}, ou $\Theta(n \log n)$ se a linha for ordenada. As leituras que tomam cada objeto como referência, como os $k$-vizinhos \textit{leave-one-out}, custam $\Theta(n^2)$ por seleção e $\Theta(n^2 \log n)$ por ordenação.
+
+\textbf{Energia espectral.} O Algoritmo \ref{alg:energia} realiza a decomposição espectral completa de $\mathbf{G}$, que custa $\Theta(n^3)$ com os algoritmos densos usuais para matrizes simétricas \citep{GolubVanLoan2013}, e a partir dela obtém as energias e a razão $\widehat{E}_{\mathrm{ratio}}$ de todos os objetos em $\Theta(nr)$. Essa é a etapa mais cara do método, mas ela pode ser evitada em duas partes. Primeiro, a razão de participação da Equação \eqref{eq:r_participation} não exige os autovalores, visto que, para uma matriz simétrica, $\sum_k \hat\lambda_k = \operatorname{tr}(\mathbf{G})$ e $\sum_k \hat\lambda_k^2 = \|\mathbf{G}\|_F^2$, de modo que $r$ é obtido em $\Theta(n^2)$. Segundo, as leituras utilizam apenas os $r$ modos retidos, e estes podem ser obtidos por métodos de Lanczos ou aleatorizados em $O(n^2 r)$ \citep{Halko2011}. O problema tem limite inferior $\Omega(n^2)$, visto que $\mathbf{G}$ precisa ser lida.
+
+A Tabela \ref{tab:custo} resume a análise. Com a decomposição espectral completa, o método custa $\Theta(n^2 \mathrm{dim} + n^3)$ por matriz de Gram, e com a decomposição truncada custa $O\bigl(n^2 (\mathrm{dim} + r)\bigr)$, contra um limite inferior de $\Omega(n^2 + n\,\mathrm{dim})$. Em ambos os casos, o custo é polinomial em $n$ e linear na dimensão das fontes, e não depende do número de atributos da entrada nem do número de parâmetros do modelo, que entram apenas na obtenção das fontes.
+
+\begin{table}[pos=htbp]
+\centering
+\caption{Custo assintótico das etapas do método, para $n$ objetos, $d$ fontes de dimensão total $\mathrm{dim}$, $r$ modos retidos e $k$ vizinhos. A segunda coluna é o custo da implementação direta, a terceira é uma alternativa mais barata, quando existe, e a quarta é o limite inferior do problema. As células vazias indicam que não há alternativa mais barata.}
+\label{tab:custo}
+\small
+\begin{tabular}{l c c c}
+\hline
+Etapa & Direta & Alternativa & Problema \\
+\hline
+Gram bruta de todas as fontes & $\Theta(n^2 \mathrm{dim})$ & & $\Omega(n^2 + n\,\mathrm{dim})$ \\
+$T_a$, deslocamento, $T_c$, $T_{\mathrm{tr}}$, Hadamard & $\Theta(d\,n^2)$ & & $\Omega(n^2)$ \\
+Matriz de distâncias & $\Theta(n^2)$ & & $\Omega(n^2)$ \\
+$\mathcal{N}_k(i_0)$ e $\Gamma_{\rho,\delta}(i_0)$ & $\Theta(n \log n)$ & $\Theta(n)$ & $\Omega(n)$ \\
+$k$-vizinhos de todos os objetos & $\Theta(n^2 \log n)$ & $\Theta(n^2)$ & $\Omega(n^2)$ \\
+Razão de participação & $\Theta(n^3)$ & $\Theta(n^2)$ & $\Omega(n^2)$ \\
+Decomposição espectral & $\Theta(n^3)$ & $O(n^2 r)$ & $\Omega(n^2)$ \\
+Energias e $\widehat{E}_{\mathrm{ratio}}$, dada a decomposição & $\Theta(nr)$ & & $\Omega(nr)$ \\
+\hline
+Total & $\Theta(n^2 \mathrm{dim} + n^3)$ & $O\bigl(n^2(\mathrm{dim} + r)\bigr)$ & $\Omega(n^2 + n\,\mathrm{dim})$ \\
+\hline
+\end{tabular}
+\end{table}

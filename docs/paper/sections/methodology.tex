@@ -1,111 +1,259 @@
 \section{Metodologia}\label{sec:metodologia}
 
-Esta seção apresenta a instanciação do método utilizada nos experimentos, isto é, um conjunto particular de escolhas no sentido da Seção \ref{sec:kernel_pipeline}. Como a forma do método garante apenas que a geometria esteja bem definida, a pergunta que orienta os experimentos é se ela reflete o comportamento do modelo. Validar a geometria não significa mostrar que o espaço separa classes, o que um espaço construído sobre as ativações de uma rede treinada faz quase por construção, e sim que as suas distâncias preveem o que o modelo faz: qual classe ele decide, em quais amostras ele erra e quais categorias ele confunde. Por esse motivo, sempre que possível, a referência é algo que o próprio modelo produziu, e não o rótulo do conjunto de dados, e toda leitura é acompanhada de um piso (Subseção \ref{subsec:pisos}) e repetida sobre várias bases, sementes e arquiteturas (Subseção \ref{subsec:estatistica}).
+A forma do método garante apenas que a geometria esteja bem definida, e a pergunta que orienta os experimentos é se ela reflete o comportamento do modelo.\footnote{O método está disponível como a biblioteca \texttt{fannar}, e o código de todos os experimentos está na pasta \texttt{experiments} do mesmo repositório, em \url{https://github.com/FernandoCsm-Knight/Fannar}.} Validá-la não significa mostrar que o espaço separa classes, o que um espaço construído sobre as ativações de uma rede treinada faz quase por construção, e sim que as suas distâncias preveem o que o modelo faz: qual classe ele decide, em quais amostras ele erra e quais categorias ele confunde. Por isso, sempre que possível, a referência é algo que o próprio modelo produziu, e não o rótulo, e toda leitura é acompanhada de um piso (Subseção \ref{subsec:pisos}) e repetida sobre várias bases, sementes e modelos (Subseção \ref{subsec:estatistica}).
 
 \subsection{Perguntas que orientam os experimentos}\label{subsec:perguntas}
 
-A pergunta central se desdobra em oito, que determinam a ordem dos resultados na Seção \ref{sec:resultados}. Cada uma é respondida contra uma referência externa à geometria, visto que uma pergunta respondida apenas pela própria geometria não pode ser validada pelo método que a produziu.
+A pergunta central se desdobra em sete, que determinam a ordem dos experimentos. Cada uma é respondida contra uma referência externa à geometria, visto que uma pergunta respondida apenas pela própria geometria não pode ser validada pelo método que a produziu.
 
 \begin{enumerate}
     \item[\textbf{P1.}] \textit{A geometria reflete o comportamento do modelo?} As distâncias preveem a decisão, o erro e a confusão do modelo?
 
     \item[\textbf{P2.}] \textit{A composição acrescenta algo às fontes isoladas?} A Gram conjunta supera a melhor fonte isolada e, se supera, isso se deve à forma multiplicativa?
 
-    \item[\textbf{P3.}] \textit{O método se distingue de uma simples CKA?} A parte da Gram que a CKA não enxerga carrega informação sobre o comportamento?
+    \item[\textbf{P3.}] \textit{A energia espectral descreve como o modelo representa cada amostra?} $V_r$ contém as direções que separam as decisões, e $\widehat{E}_{\mathrm{ratio}}$ sinaliza as amostras em que o modelo erra?
 
-    \item[\textbf{P4.}] \textit{A energia espectral descreve como o modelo representa cada amostra?} $V_r$ contém as direções que separam as decisões, e $\widehat{E}_{\mathrm{ratio}}$ sinaliza as amostras em que o modelo erra?
+    \item[\textbf{P4.}] \textit{Que informação espacial sobre as representações do modelo oferecem o campo de energia e os conjuntos de nível?} A energia se concentra sobre o objeto, como a ordenação espacial se relaciona à evidência da decisão e os conjuntos de nível reúnem regiões representadas de forma semelhante?
 
-    \item[\textbf{P5.}] \textit{Que informação espacial sobre as representações do modelo oferecem o campo de energia e os conjuntos de nível?} A energia se concentra sobre o objeto, como a ordenação espacial se relaciona à evidência da decisão e os conjuntos de nível reúnem regiões representadas de forma semelhante?
+    \item[\textbf{P5.}] \textit{Por que esta amostra foi classificada de forma diferente daquela, e o que precisaria mudar?} Levar os primeiros atributos do ranking ao valor de um contrafactual muda a decisão do modelo, e a mesma pontuação, aplicada passo a passo, constrói um contrafactual esparso e válido? A pergunta é respondida também numa árvore de decisão e numa floresta aleatória, em que parte das respostas certas é conhecida pela estrutura do modelo, o que testa se o método é de fato agnóstico ao modelo.
 
-    \item[\textbf{P6.}] \textit{Por que esta amostra foi classificada de forma diferente daquela, e o que precisaria mudar?} Levar os primeiros atributos do ranking ao valor de um contrafactual muda a decisão do modelo, e a mesma pontuação, aplicada passo a passo, constrói um contrafactual esparso e válido? A pergunta é respondida também numa árvore de decisão, em que a explicação certa é conhecida, o que testa se o método é de fato modelo-agnóstico.
+    \item[\textbf{P6.}] \textit{Em que profundidade a decisão se forma?} A datação por bloco concorda com uma datação obtida por intervenção sobre os estados internos?
 
-    \item[\textbf{P7.}] \textit{Em que profundidade a decisão se forma?} A datação por bloco concorda com uma datação obtida por intervenção sobre os estados internos?
-
-    \item[\textbf{P8.}] \textit{As distâncias refletem uma organização semântica que o modelo nunca viu?} A geometria reproduz a hierarquia de classes da base, que não entra no treinamento, além do que a confusão do próprio modelo já expressa?
+    \item[\textbf{P7.}] \textit{As distâncias refletem uma organização semântica que o modelo nunca viu?} A geometria reproduz uma organização semântica das classes que não entra no treinamento, como as superclasses do CIFAR-100 ou os atributos da AWA, além do que a confusão do próprio modelo já expressa?
 \end{enumerate}
 
-P1 é a pergunta da qual as demais dependem: se a geometria não refletir o comportamento, as demais leituras descreveriam um espaço sem relação com o modelo. A dependência das leituras em relação à arquitetura é avaliada dentro de cada pergunta, repetindo-as no perceptron multicamadas, na rede convolucional e no transformador.
+P1 é a pergunta da qual as demais dependem: se a geometria não refletir o comportamento, as demais leituras descreveriam um espaço sem relação com o modelo. P1, P2, P3 e P6 são respondidas nas duas suítes, P4 no Pet, P5 na suíte tabular, em dados sintéticos e no Pet, e P7 no CIFAR-100 e na AWA (Subseção \ref{subsec:dados}), e o estudo de caso repete P1, P5 e P6 numa árvore de decisão e numa floresta aleatória (Subseção \ref{subsec:estudos_caso}). A dependência das leituras em relação ao modelo é avaliada nas perguntas respondidas em mais de um.
 
 \subsection{Bases de dados}\label{subsec:dados}
 
-O primeiro conjunto reúne vinte bases tabulares do OpenML \citep{Vanschoren2014}, descritas na Tabela \ref{tab:bases}, selecionadas por uma regra fixada antes das medições: todas as bases multiclasse do OpenML-CC18 \citep{Bischl2021} com ao menos duas mil amostras. Das 26 bases que a satisfazem, ficam de fora as duplicatas, isto é, as cinco variantes da \texttt{mfeat} que descrevem os mesmos dois mil dígitos da \texttt{mfeat-factors} e a \texttt{splice}, que contém os mesmos dados da \texttt{dna}, e a \texttt{CIFAR\_10}, uma base de imagens já coberta pelos experimentos com imagens. Às dezoito restantes somam-se a \texttt{gas-drift} e a \texttt{covertype}, que não integram o CC18. As bases com mais de 30\,000 amostras são subamostradas de forma estratificada para 30\,000, os atributos categóricos binários são codificados como 0 e 1 e os de mais níveis por indicadores, os atributos são padronizados pelas estatísticas do treino, e a partição é estratificada em 70\% para treino, 10\% para validação e 20\% para teste.
+Os experimentos utilizam duas suítes de bases, uma tabular e uma de imagens, cada uma obtida pela aplicação de critérios de exclusão fixados antes das medições a uma coleção pública de \textit{benchmarks}, à maneira de uma revisão sistemática (Figura \ref{fig:selecao_bases}). Assim, nenhuma base da suíte é escolhida individualmente, e a lista pode ser reproduzida a partir das coleções e dos critérios.
+
+A suíte tabular parte das 72 bases do OpenML-CC18 \citep{Bischl2021}, hospedadas no OpenML \citep{Vanschoren2014}, e exclui, nesta ordem, as tarefas binárias, as bases com menos de duas mil amostras, que não comportariam a amostra de teste das matrizes de Gram, as duplicatas, isto é, as cinco variantes da \texttt{mfeat} que descrevem os mesmos dois mil dígitos da \texttt{mfeat-factors} e a \texttt{splice}, que contém os mesmos dados da \texttt{dna}, e as quatro bases cujos atributos são os píxeis de uma imagem (\texttt{mnist\_784}, \texttt{Fashion-MNIST}, \texttt{Devnagari-Script} e \texttt{CIFAR\_10}), cujo tratamento adequado é o das bases de imagens. Restam as quinze bases da Tabela \ref{tab:bases}. As bases com mais de 30\,000 amostras são subamostradas de forma estratificada para 30\,000, os atributos categóricos binários são codificados como 0 e 1 e os de mais níveis por indicadores, os atributos são padronizados pelas estatísticas do treino, e a partição é estratificada em 60\% para treino, 15\% para validação e 25\% para teste, de modo que mesmo a menor base reserve 500 objetos ao teste.
 
 \begin{table}[pos=htbp]
 \centering
-\caption{Bases tabulares utilizadas, com o identificador no OpenML, o número de amostras (antes da subamostragem para 30\,000), de atributos (após a codificação dos categóricos) e de classes, e a referência de origem. Os nomes de \texttt{first-order-theorem-proving}, \texttt{gesture-phase-segmentation}, \texttt{wall-robot-navigation} e \texttt{devnagari-script} estão abreviados. A última coluna indica as bases que integram o OpenML-CC18 \citep{Bischl2021}.}
+\caption{Bases tabulares utilizadas, com o identificador no OpenML, o número de amostras (antes da subamostragem para 30\,000), de atributos (após a codificação dos categóricos) e de classes, e a referência de origem. Os nomes de \texttt{first-order-theorem-proving}, \texttt{GesturePhaseSegmentationProcessed}, \texttt{wall-robot-navigation} e \texttt{jungle\_chess\_2pcs\_raw\_endgame\_complete} estão abreviados.}
 \label{tab:bases}
 \footnotesize
 \setlength{\tabcolsep}{4pt}
-\begin{tabular}{l r r r r l c}
+\begin{tabular}{l r r r r l}
 \hline
-Base & OpenML & Amostras & Atributos & Classes & Origem & CC18 \\
+Base & OpenML & Amostras & Atributos & Classes & Origem \\
 \hline
-\texttt{letter} & 6 & 20\,000 & 16 & 26 & \citet{FreySlate1991} & sim \\
-\texttt{pendigits} & 32 & 10\,992 & 16 & 10 & \citet{UCIPendigits} & sim \\
-\texttt{optdigits} & 28 & 5\,620 & 64 & 10 & \citet{AlpaydinKaynak1998} & sim \\
-\texttt{satimage} & 182 & 6\,430 & 36 & 6 & \citet{UCISatimage} & sim \\
-\texttt{segment} & 40984 & 2\,310 & 18 & 7 & \citet{UCISegment} & sim \\
-\texttt{har} & 1478 & 10\,299 & 561 & 6 & \citet{Anguita2013} & sim \\
-\texttt{mfeat-factors} & 12 & 2\,000 & 216 & 10 & \citet{vanBreukelen1998} & sim \\
-\texttt{dna} & 40670 & 3\,186 & 180 & 3 & \citet{Michie1994} & sim \\
-\texttt{isolet} & 300 & 7\,797 & 617 & 26 & \citet{FantyCole1991} & sim \\
-\texttt{texture} & 40499 & 5\,500 & 40 & 11 & \citet{GuerinDugue1995} & sim \\
-\texttt{first-order} & 1475 & 6\,118 & 51 & 6 & \citet{Bridge2014} & sim \\
-\texttt{gesture} & 4538 & 9\,873 & 32 & 5 & \citet{Madeo2013} & sim \\
-\texttt{wall-robot} & 1497 & 5\,456 & 24 & 4 & \citet{Freire2009} & sim \\
-\texttt{connect-4} & 40668 & 67\,557 & 126 & 3 & \citet{Tromp1995} & sim \\
-\texttt{jungle-chess} & 41027 & 44\,819 & 6 & 3 & \citet{vanRijn2014} & sim \\
-\texttt{mnist} & 554 & 70\,000 & 784 & 10 & \citet{LeCun1998} & sim \\
-\texttt{fashion-mnist} & 40996 & 70\,000 & 784 & 10 & \citet{Xiao2017} & sim \\
-\texttt{devnagari} & 40923 & 92\,000 & 1\,024 & 46 & \citet{Acharya2015} & sim \\
-\texttt{gas-drift} & 1476 & 13\,910 & 128 & 6 & \citet{Vergara2012} & não \\
-\texttt{covertype} & 1596 & 581\,012 & 54 & 7 & \citet{Blackard1999} & não \\
+\texttt{letter} & 6 & 20\,000 & 16 & 26 & \citet{FreySlate1991} \\
+\texttt{pendigits} & 32 & 10\,992 & 16 & 10 & \citet{UCIPendigits} \\
+\texttt{optdigits} & 28 & 5\,620 & 64 & 10 & \citet{AlpaydinKaynak1998} \\
+\texttt{satimage} & 182 & 6\,430 & 36 & 6 & \citet{UCISatimage} \\
+\texttt{segment} & 40984 & 2\,310 & 18 & 7 & \citet{UCISegment} \\
+\texttt{har} & 1478 & 10\,299 & 561 & 6 & \citet{Anguita2013} \\
+\texttt{mfeat-factors} & 12 & 2\,000 & 216 & 10 & \citet{vanBreukelen1998} \\
+\texttt{dna} & 40670 & 3\,186 & 180 & 3 & \citet{Michie1994} \\
+\texttt{isolet} & 300 & 7\,797 & 617 & 26 & \citet{FantyCole1991} \\
+\texttt{texture} & 40499 & 5\,500 & 40 & 11 & \citet{GuerinDugue1995} \\
+\texttt{first-order} & 1475 & 6\,118 & 51 & 6 & \citet{Bridge2014} \\
+\texttt{gesture} & 4538 & 9\,873 & 32 & 5 & \citet{Madeo2013} \\
+\texttt{wall-robot} & 1497 & 5\,456 & 24 & 4 & \citet{Freire2009} \\
+\texttt{connect-4} & 40668 & 67\,557 & 126 & 3 & \citet{Tromp1995} \\
+\texttt{jungle-chess} & 41027 & 44\,819 & 6 & 3 & \citet{vanRijn2014} \\
 \hline
 \end{tabular}
 \end{table}
 
-O segundo conjunto é o Oxford-IIIT Pet \citep{Parkhi2012}, com 7\,349 fotografias de 37 raças de gatos e cachorros, a partição oficial em 3\,680 imagens de \textit{trainval} e 3\,669 de teste e uma máscara de segmentação por imagem. As imagens e as máscaras são recortadas no centro em $128\times128$ píxeis. A máscara nunca entra no treinamento nem nas matrizes de Gram: ela é a verdade externa das leituras espaciais. A base impõe um regime de dados escassos, com cerca de noventa imagens de treino por raça, e a espécie de cada raça (12 de gatos e 25 de cachorros) é a referência semântica de P8. O terceiro conjunto é o CIFAR-100 \citep{Krizhevsky2009}, com 60\,000 imagens de $32\times32$ píxeis em 100 classes e a partição oficial em 50\,000 de treino e 10\,000 de teste. É a base mais utilizada na literatura de similaridade de representações \citep{Kornblith2019} e acrescenta o regime oposto, com muitas classes e muitos exemplos por classe. O modelo é treinado nas classes finas, e as 20 superclasses oficiais servem apenas como referência de P8.
+A suíte de imagens parte da união das 27 bases da versão \textit{Extended} da Meta-Album \citep{Ullah2022}, em $128\times128$ píxeis e com domínios escolhidos para não se sobrepor às bases usuais de pré-treinamento, com as 12 bases bidimensionais da MedMNIST v2 \citep{Yang2023}, que acrescentam imagens biomédicas com partições oficiais. Dessas 39 bases são excluídas, nesta ordem, as tarefas que não são de classificação multiclasse com rótulo único (duas binárias, uma multirrótulo e uma de regressão ordinal), as bases com menos de 500 imagens por classe em média, que não sustentariam o treinamento do zero, as bases cuja menor classe tem menos de 40 imagens, o mínimo adotado pela própria Meta-Album, e as duplicatas, isto é, a OrganC e a OrganS, que são cortes coronais e sagitais dos mesmos volumes de tomografia da OrganA. Restam as dezesseis bases da Tabela \ref{tab:bases_imagens}.\footnote{Os arquivos da BTS, da INS\_2 e da PLT\_NET no OpenML estão truncados. A INS\_2 e a PLT\_NET foram refeitas a partir das bases originais, o IP102 \citep{Wu2019} e o Pl@ntNet-300K \citep{Garcin2021}, com o pré-processamento descrito pela Meta-Album e a mesma lista de imagens e rótulos, e a BTS usa as 64\,391 imagens íntegras, cujas proporções de classe diferem das oficiais em no máximo 4\%.}
 
-Todas as bases da suíte têm mais de duas classes, e isso é deliberado. Em uma tarefa binária, a margem contrastiva definida adiante se reduz à diferença entre dois \textit{logits}, e, com a classe predita como alvo, trocar a predição inverte o sinal do gradiente em toda a rede, de modo que qualquer \textit{kernel} sensível a sinal separa as duas populações por construção. A exceção deliberada é um dos estudos de caso de P6 (Subseção \ref{subsec:estudos_caso}), que usa uma base binária e de decisão fraca para avaliar o método nesse regime. As matrizes de Gram são construídas sobre um subconjunto balanceado do teste, sem aumento de dados, com $n \approx 500$ objetos nas bases tabulares e no Pet e $n = 1\,000$ (dez por classe) no CIFAR-100.
-
-\subsection{Modelos e treinamento}\label{subsec:modelo}
-
-As três arquiteturas têm a mesma estrutura de sondagem: sete estados, \texttt{stem} e \texttt{b1} a \texttt{b6}, tomados sempre na saída do bloco. Nas bases tabulares, o modelo é um perceptron multicamadas residual com seis blocos de largura 256, da forma $h_{\ell} = \mathrm{ReLU}\bigl(\mathrm{BN}(W_2\,\mathrm{ReLU}(\mathrm{BN}(W_1 h_{\ell-1}))) + h_{\ell-1}\bigr)$, seguidos de uma cabeça linear. Nas imagens, o primeiro modelo é uma ResNet \citep{He2016} de três estágios, com dois blocos residuais cada e larguras de 64, 128 e 256 canais, com passo 1 na convolução de entrada no CIFAR-100. O segundo é um transformador de visão com tokenizador convolucional \citep{Hassani2021}, cujo estado é mantido na forma espacial $(C, H, W)$ e cujas projeções são convoluções $1\times1$, idênticas a camadas lineares por \textit{token}, de modo que as mesmas fontes são extraídas das duas redes sem alteração do código.
-
-Todos os modelos são treinados do zero (Tabela \ref{tab:hiperparametros}), com cinco sementes por base tabular e oito por arquitetura nas imagens, porque o piso das leituras é o mesmo modelo com os pesos da inicialização, e uma inicialização pré-treinada já carregaria geometria aprendida. Para modelos pré-treinados, o piso equivalente seria a rede com os pesos reinicializados \citep{Adebayo2018}, de modo que essa escolha é uma conveniência do protocolo, e não uma restrição do método. No Pet, a ResNet atinge acurácia de teste de $0{,}670 \pm 0{,}010$ e o transformador, $0{,}438 \pm 0{,}011$, o esperado para um transformador treinado do zero com poucos dados. No CIFAR-100, a ResNet atinge $0{,}748 \pm 0{,}002$.
+\begin{figure}[pos=htbp]
+\centering
+\begin{tikzpicture}[font=\scriptsize, node distance=14mm,
+    box/.style={draw, rounded corners=1pt, align=center, text width=2.7cm, minimum height=6mm},
+    ex/.style={draw, align=left, text width=4.1cm, minimum height=6mm, fill=gray!8},
+    arr/.style={-{Stealth[length=1.5mm]}}]
+\node[box, anchor=north] (a0) {OpenML-CC18\\72 bases};
+\node[box, below=of a0] (a1) {37 bases};
+\node[box, below=of a1] (a2) {25 bases};
+\node[box, below=of a2] (a3) {19 bases};
+\node[box, below=of a3, very thick] (a4) {Suíte tabular\\15 bases};
+\foreach \u/\v/\t in {a0/a1/{Binárias: 35}, a1/a2/{Menos de 2\,000 amostras: 12}, a2/a3/{Duplicatas: 6 (variantes da \texttt{mfeat} e \texttt{splice})}, a3/a4/{Píxeis brutos: 4 (\texttt{mnist\_784}, \texttt{Fashion-MNIST}, \texttt{Devnagari-Script}, \texttt{CIFAR\_10})}} {
+    \draw[arr] (\u) -- (\v);
+    \path (\u) -- (\v) coordinate[midway] (m\u);
+    \node[ex, right=4mm of m\u] (e\u) {\t};
+    \draw[arr] (m\u) -- (e\u);
+}
+\node[font=\small, above=3mm of a0, xshift=1.5cm] {(a) Bases tabulares};
+\begin{scope}[xshift=8.6cm]
+\node[box, anchor=north, text width=3.4cm] (b0) {Meta-Album \textit{Extended}: 27\\MedMNIST v2 (2D): 12\\39 bases};
+\node[box, below=of b0] (b1) {35 bases};
+\node[box, below=of b1] (b2) {20 bases};
+\node[box, below=of b2] (b3) {18 bases};
+\node[box, below=of b3, very thick] (b4) {Suíte de imagens\\16 bases};
+\foreach \u/\v/\t in {b0/b1/{Não multiclasse de rótulo único: 4 (PneumoniaMNIST, BreastMNIST, ChestMNIST, RetinaMNIST)}, b1/b2/{Menos de 500 imagens por classe, em média: 15}, b2/b3/{Menor classe com menos de 40 imagens: 2 (INS, RSD)}, b3/b4/{Duplicatas: 2 (OrganCMNIST, OrganSMNIST)}} {
+    \draw[arr] (\u) -- (\v);
+    \path (\u) -- (\v) coordinate[midway] (m\u);
+    \node[ex, right=4mm of m\u] (e\u) {\t};
+    \draw[arr] (m\u) -- (e\u);
+}
+\node[font=\small, above=3mm of b0, xshift=1.5cm] {(b) Bases de imagens};
+\end{scope}
+\end{tikzpicture}
+\caption{Seleção das bases das duas suítes. A cada etapa, a caixa central indica as bases restantes e a caixa à direita, as excluídas pelo critério correspondente. Os critérios foram fixados antes das medições, e a contagem inicial é a das coleções públicas: o estudo 99 do OpenML (OpenML-CC18), a versão \textit{Extended} da Meta-Album (estudo 318 do OpenML) e as bases bidimensionais da MedMNIST v2.}
+\label{fig:selecao_bases}
+\end{figure}
 
 \begin{table}[pos=htbp]
 \centering
-\caption{Hiperparâmetros de treinamento. O aumento de dados é aplicado apenas ao conjunto de treino, e a amostra utilizada nas matrizes de Gram e em todas as leituras não é aumentada.}
+\caption{Bases da suíte de imagens, com a coleção de origem, o domínio, o número de imagens e de classes e a base original, documentada nas próprias coleções \citep{Ullah2022, Yang2023}.}
+\label{tab:bases_imagens}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{l l l r r l}
+\hline
+Base & Coleção & Domínio & Imagens & Classes & Base original \\
+\hline
+PLK & Meta-Album & plâncton (microscopia) & 473\,273 & 102 & WHOI Plankton \\
+BTS & Meta-Album & embarcações & 64\,391 & 26 & MARVEL \\
+PLT\_NET & Meta-Album & plantas & 120\,688 & 25 & Pl@ntNet-300K \\
+INS\_2 & Meta-Album & insetos-praga & 75\,222 & 102 & IP102 \\
+PLT\_VIL & Meta-Album & doenças de plantas & 54\,305 & 38 & Plant Village \\
+AWA & Meta-Album & mamíferos & 37\,317 & 50 & Animals with Attributes 2 \\
+RSICB & Meta-Album & sensoriamento remoto & 36\,707 & 45 & RSI-CB128 \\
+RESISC & Meta-Album & sensoriamento remoto & 31\,500 & 45 & NWPU-RESISC45 \\
+FNG & Meta-Album & fungos & 15\,122 & 25 & Danish Fungi 2020 \\
+PRT & Meta-Album & proteínas subcelulares (microscopia) & 15\,050 & 21 & Human Protein Atlas \\
+PathMNIST & MedMNIST & histologia colorretal & 107\,180 & 9 & NCT-CRC-HE-100K \\
+DermaMNIST & MedMNIST & dermatoscopia & 10\,015 & 7 & HAM10000 \\
+OCTMNIST & MedMNIST & tomografia de coerência óptica & 109\,309 & 4 & OCT de retina \\
+BloodMNIST & MedMNIST & células sanguíneas (microscopia) & 17\,092 & 8 & células de sangue periférico \\
+TissueMNIST & MedMNIST & células renais (microscopia) & 236\,386 & 8 & BBBC051 \\
+OrganAMNIST & MedMNIST & tomografia abdominal (corte axial) & 58\,830 & 11 & LiTS \\
+\hline
+\end{tabular}
+\end{table}
+
+Duas perguntas exigem anotações que as suítes não têm, e as bases que as respondem são escolhidas por esse requisito, e não pela regra. Para P4, o Oxford-IIIT Pet \citep{Parkhi2012}, com 7\,349 fotografias de 37 raças de gatos e cachorros, a partição oficial em 3\,680 imagens de \textit{trainval} e 3\,669 de teste e uma máscara de segmentação por imagem, recortadas no centro em $128\times128$ píxeis. A máscara nunca entra no treinamento nem nas matrizes de Gram: ela é a verdade externa das leituras espaciais. Para P7, o CIFAR-100 \citep{Krizhevsky2009}, com 60\,000 imagens de $32\times32$ píxeis em 100 classes e a partição oficial em 50\,000 de treino e 10\,000 de teste, em que o modelo é treinado nas classes finas e as 20 superclasses oficiais servem apenas como referência, e a AWA, que já integra a suíte e cujas 50 classes são descritas por 85 atributos semânticos definidos por humanos \citep{Xian2019}, uma referência que, ao contrário de um agrupamento, não decorre de nenhum rótulo usado no treinamento.
+
+A exclusão das tarefas binárias é deliberada: nelas, a margem contrastiva definida adiante se reduz à diferença entre dois \textit{logits}, e trocar a predição inverte o sinal do gradiente em toda a rede, de modo que qualquer \textit{kernel} sensível a sinal separa as duas populações por construção. As matrizes de Gram são construídas sobre um subconjunto do teste, sem aumento de dados, com $n = \max(500, 10Q)$ objetos, por exemplo $n = 1\,000$ no CIFAR-100, sorteados com até $n/Q$ objetos por classe. As classes que têm menos objetos no teste entram inteiras, e as vagas restantes são distribuídas entre as demais.
+
+\subsection{Modelos e treinamento}\label{subsec:modelo}
+
+As duas redes têm a mesma estrutura de sondagem, com sete estados, \texttt{stem} e \texttt{b1} a \texttt{b6}, tomados sempre na saída do bloco: um MLP residual nas bases tabulares e uma ResNet \citep{He2016} nas imagens (Figura \ref{fig:modelos}).
+
+\begin{figure}[pos=htbp]
+\centering
+\begin{tikzpicture}[font=\scriptsize, node distance=2.6mm,
+    st/.style={draw=blue!60!black, rounded corners=2pt, fill=blue!6, minimum width=11mm, minimum height=8mm, align=center},
+    io/.style={draw=gray!70, rounded corners=2pt, fill=gray!8, minimum width=11mm, minimum height=8mm, align=center},
+    op/.style={draw=gray!70, rounded corners=1pt, fill=white, minimum height=5mm, inner sep=2pt, align=center},
+    arr/.style={-{Stealth[length=1.3mm]}},
+    br/.style={decorate, decoration={brace, amplitude=3pt, mirror}}]
+% ---------------- (a) MLP ----------------
+\node[anchor=west, font=\small] at (-0.6, 1.05) {(a) MLP residual (bases tabulares)};
+\node[io] (ax) at (0,0) {Entrada\\$x \in \mathbb{R}^{F}$};
+\node[st, right=of ax] (as) {\texttt{stem}\\256};
+\node[st, right=of as] (a1) {\texttt{b1}\\256};
+\node[st, right=of a1] (a2) {\texttt{b2}\\256};
+\node[st, right=of a2] (a3) {\texttt{b3}\\256};
+\node[st, right=of a3] (a4) {\texttt{b4}\\256};
+\node[st, right=of a4] (a5) {\texttt{b5}\\256};
+\node[st, right=of a5] (a6) {\texttt{b6}\\256};
+\node[io, right=of a6] (ah) {Cabeça\\linear};
+\foreach \u/\v in {ax/as, as/a1, a1/a2, a2/a3, a3/a4, a4/a5, a5/a6, a6/ah} \draw[arr] (\u) -- (\v);
+\draw[br] ([yshift=-1.5mm]as.south west) -- node[below=2pt] {estados sondados: saída de cada bloco} ([yshift=-1.5mm]a6.south east);
+% detalhe do stem e do bloco
+\node[op, below=15mm of ax.south west, anchor=north west] (ps1) {Linear};
+\node[op, right=1.5mm of ps1] (ps2) {BN};
+\node[op, right=1.5mm of ps2] (ps3) {ReLU};
+\node[anchor=south west] at ([yshift=0.5mm]ps1.north west) {\texttt{stem}};
+\foreach \u/\v in {ps1/ps2, ps2/ps3} \draw[arr] (\u) -- (\v);
+\node[right=9mm of ps3] (pin) {$h_{\ell-1}$};
+\node[op, right=3mm of pin] (pb1) {Linear};
+\node[op, right=1.5mm of pb1] (pb2) {BN};
+\node[op, right=1.5mm of pb2] (pb3) {ReLU};
+\node[op, right=1.5mm of pb3] (pb4) {Linear};
+\node[op, right=1.5mm of pb4] (pb5) {BN};
+\node[circle, draw=gray!70, inner sep=0.5pt, right=2mm of pb5] (pplus) {$+$};
+\node[op, right=2mm of pplus] (pb6) {ReLU};
+\node[right=2mm of pb6] (pout) {$h_{\ell}$};
+\foreach \u/\v in {pin/pb1, pb1/pb2, pb2/pb3, pb3/pb4, pb4/pb5, pb5/pplus, pplus/pb6, pb6/pout} \draw[arr] (\u) -- (\v);
+\draw[arr] (pin.south) -- ++(0,-3.5mm) -| node[pos=0.25, below, font=\tiny] {identidade} (pplus.south);
+\node[anchor=south west] at ([yshift=0.5mm]pb1.north west) {bloco \texttt{b}$\ell$};
+% ---------------- (b) ResNet ----------------
+\begin{scope}[yshift=-4.5cm]
+\node[anchor=west, font=\small] at (-0.6, 1.05) {(b) ResNet (bases de imagens)};
+\node[io] (rx) at (0,0) {Entrada\\$64\times64$};
+\node[st, right=of rx] (rs) {\texttt{stem}\\64};
+\node[st, right=of rs] (r1) {\texttt{b1}\\64};
+\node[st, right=of r1] (r2) {\texttt{b2}\\64};
+\node[st, right=of r2] (r3) {\texttt{b3}\\128};
+\node[st, right=of r3] (r4) {\texttt{b4}\\128};
+\node[st, right=of r4] (r5) {\texttt{b5}\\256};
+\node[st, right=of r5] (r6) {\texttt{b6}\\256};
+\node[io, right=of r6] (rh) {\textit{Pooling}\\+ linear};
+\foreach \u/\v in {rx/rs, rs/r1, r1/r2, r2/r3, r3/r4, r4/r5, r5/r6, r6/rh} \draw[arr] (\u) -- (\v);
+\node[below=1.5mm of rs, align=center] {$32\times32$};
+\draw[br] ([yshift=-1.5mm]r1.south west) -- node[below=2pt, align=center] {estágio 1\\$32\times32$} ([yshift=-1.5mm]r2.south east);
+\draw[br] ([yshift=-1.5mm]r3.south west) -- node[below=2pt, align=center] {estágio 2\\$16\times16$} ([yshift=-1.5mm]r4.south east);
+\draw[br] ([yshift=-1.5mm]r5.south west) -- node[below=2pt, align=center] {estágio 3\\$8\times8$} ([yshift=-1.5mm]r6.south east);
+% detalhe do stem e do bloco
+\node[op, below=19mm of rx.south west, anchor=north west] (qs1) {Conv $3\times3$};
+\node[op, right=1.5mm of qs1] (qs2) {BN};
+\node[op, right=1.5mm of qs2] (qs3) {ReLU};
+\node[anchor=south west] at ([yshift=0.5mm]qs1.north west) {\texttt{stem}};
+\foreach \u/\v in {qs1/qs2, qs2/qs3} \draw[arr] (\u) -- (\v);
+\node[right=5mm of qs3] (qin) {$h_{\ell-1}$};
+\node[op, right=3mm of qin] (qb1) {Conv $3\times3$};
+\node[op, right=1.5mm of qb1] (qb2) {BN};
+\node[op, right=1.5mm of qb2] (qb3) {ReLU};
+\node[op, right=1.5mm of qb3] (qb4) {Conv $3\times3$};
+\node[op, right=1.5mm of qb4] (qb5) {BN};
+\node[circle, draw=gray!70, inner sep=0.5pt, right=2mm of qb5] (qplus) {$+$};
+\node[op, right=2mm of qplus] (qb6) {ReLU};
+\node[right=2mm of qb6] (qout) {$h_{\ell}$};
+\foreach \u/\v in {qin/qb1, qb1/qb2, qb2/qb3, qb3/qb4, qb4/qb5, qb5/qplus, qplus/qb6, qb6/qout} \draw[arr] (\u) -- (\v);
+\draw[arr] (qin.south) -- ++(0,-3.5mm) -| node[pos=0.25, below, font=\tiny] {identidade, ou conv $1\times1$ com passo 2 em \texttt{b3} e \texttt{b5}} (qplus.south);
+\node[anchor=south west] at ([yshift=0.5mm]qb1.north west) {bloco \texttt{b}$\ell$};
+\end{scope}
+\end{tikzpicture}
+\caption{Os dois modelos e a estrutura de sondagem comum. Os estados sondados são sete, \texttt{stem} e \texttt{b1} a \texttt{b6} (em azul), tomados sempre na saída do bloco, e o número em cada bloco é a sua largura. (a) Nas bases tabulares, o MLP residual tem seis blocos de largura 256, da forma $h_{\ell} = \mathrm{ReLU}\bigl(\mathrm{BN}(W_2\,\mathrm{ReLU}(\mathrm{BN}(W_1 h_{\ell-1}))) + h_{\ell-1}\bigr)$, seguidos de uma cabeça linear. (b) Nas imagens, a ResNet \citep{He2016} tem três estágios de dois blocos residuais, com larguras de 64, 128 e 256 canais e passo 2 na entrada de cada estágio após o primeiro. A convolução de entrada tem passo 2 nas imagens de $64\times64$ e $128\times128$ píxeis e passo 1 no CIFAR-100, de modo que o último estágio opera sobre uma grade de $8\times8$ posições na suíte e no CIFAR-100 e de $16\times16$ no Pet. As grades indicadas são as de uma entrada de $64\times64$ píxeis.}
+\label{fig:modelos}
+\end{figure}
+Todos os modelos são treinados do zero (Tabela \ref{tab:hiperparametros}), porque o piso das leituras é o modelo não treinado (Subseção \ref{subsec:pisos}). São três sementes por base nas duas suítes e oito no Pet e no CIFAR-100. Todas as bases da suíte de imagens seguem a mesma receita, sem ajuste por base além do número de classes: as imagens são redimensionadas para $64\times64$ píxeis, as de um único canal têm o canal replicado, o treino é subamostrado de forma estratificada para no máximo 30\,000 imagens, e a partição é a oficial na MedMNIST e a mesma das tabulares (60/15/25) na Meta-Album, que não define uma, o que deixa ao menos dez imagens por classe no teste. No Pet e no CIFAR-100, 10\% do treino oficial são reservados para a validação, e, em todas as redes de imagens, os pesos utilizados são os da época de maior acurácia de validação. A acurácia de cada modelo é reportada, e nenhuma base é excluída por ela, o que seria uma seleção feita depois de observar os resultados.
+
+\begin{table}[pos=htbp]
+\centering
+\caption{Hiperparâmetros de treinamento. O aumento de dados é aplicado apenas ao conjunto de treino, e a amostra utilizada nas matrizes de Gram e em todas as leituras não é aumentada. Não se usa mistura de amostras (\textit{mixup} ou \textit{cutmix}), que altera a calibração do \textit{softmax}, da qual dependem a confusão suave e a probabilidade máxima do \textit{softmax} usadas como referências (Subseção \ref{subsec:experimentos}).}
 \label{tab:hiperparametros}
 \small
 \setlength{\tabcolsep}{4pt}
 \begin{tabular}{>{\raggedright\arraybackslash}p{0.19\linewidth} >{\raggedright\arraybackslash}p{0.36\linewidth} >{\raggedright\arraybackslash}p{0.36\linewidth}}
 \hline
- & Bases tabulares (MLP residual) & Imagens (ResNet e transformador) \\
+ & Bases tabulares (MLP residual) & Imagens (ResNet) \\
 \hline
-Otimizador & Adam & SGD com momento de Nesterov $0{,}9$ (ResNet) e AdamW (transformador) \\
-Taxa de aprendizado & $10^{-3}$ & \textit{one-cycle}, máxima $0{,}05$ (ResNet) e $10^{-3}$ (transformador) \\
-Decaimento de pesos & $10^{-4}$ & $5\times10^{-4}$ (ResNet) e $0{,}05$ (transformador) \\
-Épocas & até 100, com parada antecipada (paciência 15) & 120 (Pet) e 60 (CIFAR-100) \\
+Otimizador & Adam & SGD com momento de Nesterov $0{,}9$ \\
+Taxa de aprendizado & $10^{-3}$ & \textit{one-cycle}, máxima $0{,}05$ \\
+Decaimento de pesos & $10^{-4}$ & $5\times10^{-4}$ \\
+Resolução & --- & $64\times64$ (suíte), $128\times128$ (Pet) e $32\times32$ (CIFAR-100) \\
+Amostras de treino & até 30\,000 por base, antes da partição & até 30\,000 por base (suíte) \\
+Épocas & até 100, com parada antecipada (paciência 15) & 60 (suíte e CIFAR-100) e 120 (Pet), com os pesos da melhor época de validação \\
 Tamanho do lote & 256 & 64 \\
-Função de perda & entropia cruzada, suavização $0{,}05$ & entropia cruzada, suavização $0{,}05$ (ResNet) e $0{,}1$ (transformador) \\
-Aumento de dados & nenhum & espelhamento horizontal, recorte aleatório, variação de cor e apagamento aleatório \\
-Mistura de amostras & nenhuma & \textit{mixup} ou \textit{cutmix} em metade dos lotes \\
-Sementes & 0 a 4 & 0 a 7 \\
+Função de perda & entropia cruzada, suavização $0{,}05$ & entropia cruzada, suavização $0{,}05$ \\
+Aumento de dados & nenhum & recorte aleatório e espelhamento horizontal \\
+Sementes & 0 a 2 & 0 a 2 (suíte) e 0 a 7 (Pet e CIFAR-100) \\
 \hline
 \end{tabular}
 \end{table}
 
-\subsection{As três fontes indexadas por objeto}\label{subsec:fontes}
+\subsection{Instanciações}\label{subsec:fontes}
+
+Uma instanciação fixa as fontes, os \textit{kernels} e a transformação do pipeline (Subseção \ref{sec:kernel_pipeline}). A das redes neurais é utilizada em todas as perguntas, e a das árvores de decisão e florestas aleatórias, no estudo de caso (Subseção \ref{subsec:estudos_caso}).
+
+\paragraph*{Fontes das redes neurais}
 
 Cada objeto $z_i$ é representado por $d = 3$ fontes extraídas do mesmo bloco, que descrevem o estado do bloco, a sensibilidade da decisão a esse estado e os parâmetros que produzem esse estado.
 
 A primeira fonte são as ativações ($A$), o estado de saída do bloco, reduzido por \textit{pooling} médio a uma grade de $4\times4$ posições e achatado como $A_i \in \mathbb{R}^{C \times P}$, com $P = 16$ nas imagens e $P = 1$ nos modelos tabulares. A segunda é o gradiente contrastivo ($\Omega$), a derivada, em relação ao mesmo estado, da margem
 \begin{equation}\label{eq:margem}
-    m(z_i) = f_{c^\star}(z_i) - \frac{1}{Q-1}\sum_{c \neq c^\star} f_c(z_i),
+    \bar{m}_{c^\star}(x_i) = f_{c^\star}(x_i) - \frac{1}{Q-1}\sum_{c \neq c^\star} f_c(x_i),
 \end{equation}
-em que $Q$ é o número de classes. Tomar $c^\star$ como a classe predita torna circulares as leituras referidas à predição, visto que o gradiente passa a carregar a própria predição (no perceptron multicamadas, ela explica 100\% da variação de $\Omega$ em \texttt{b6}). Por isso, as leituras de comportamento utilizam um \textbf{alvo fixo}, a mesma classe de referência para todos os objetos, e representações sem geometria, como $\Omega$ no último bloco sob alvo fixo, são marcadas como indefinidas. A terceira fonte são os parâmetros ativados ($W$), os filtros que o objeto de fato ativou. Sendo $W \in \mathbb{R}^{C \times C'}$ os pesos da camada de saída do bloco e $A_i[:,s]$ as ativações na posição $s$,
+em que $Q$ é o número de classes, $x_i$ é a entrada do objeto $z_i$ e $f_c$ é o \textit{logit} da classe $c$. Tomar $c^\star$ como a classe predita torna circulares as leituras referidas à predição, visto que o gradiente passa a carregar a própria predição. Por isso, as leituras de comportamento utilizam um \textbf{alvo fixo}, a primeira classe de cada base para todos os objetos, e representações sem geometria, como $\Omega$ no último bloco sob alvo fixo, são marcadas como indefinidas. A terceira fonte são os parâmetros ativados ($W$), os filtros que o objeto de fato ativou. Sendo $W \in \mathbb{R}^{C \times C'}$ os pesos da camada de saída do bloco e $A_i[:,s]$ as ativações na posição $s$,
 \begin{equation}\label{eq:fonte_parametros}
     w_i[:,s] \;=\; W^\top A_i[:,s] \;\in\; \mathbb{R}^{C'},
     \qquad
@@ -113,92 +261,71 @@ em que $Q$ é o número de classes. Tomar $c^\star$ como a classe predita torna 
 \end{equation}
 A Gram dos filtros é a mesma para todos os objetos e não pode indexá-los, mas reaparece em \eqref{eq:fonte_parametros} como a forma bilinear da fonte, ponderada pela ativação de cada objeto.
 
-\subsection{Construção das matrizes de Gram}\label{subsec:construcao}
+\paragraph*{Construção da matriz de Gram}\label{subsec:construcao}
 
-Para cada bloco e cada fonte $l \in \{W, A, \Omega\}$, a Gram bruta é calculada com \textit{kernel} linear, recebe a transformação angular $T_a$ da Tabela \ref{tab:T_catalog} e é deslocada para o intervalo $[0,1]$. As três componentes são compostas pelo produto de Hadamard, e o resultado é centrado e normalizado em traço:
+Para cada bloco e cada fonte $l \in \{W, A, \Omega\}$, a Gram bruta é calculada com \textit{kernel} linear, recebe a transformação angular $T_a$ da Tabela \ref{tab:T_catalog} e é deslocada para o intervalo $[0,1]$. As três componentes são compostas pelo produto de Hadamard, e o resultado é centrado e normalizado por traço:
 \begin{equation}\label{eq:componente}
     \mathbf{G}_l \;=\; \frac{T_a(\widetilde{\mathbf{G}}_l) + \mathbf{J}}{2},
     \qquad
     \mathbf{G} \;=\; T_{\mathrm{tr}}\Bigl(T_c\bigl(\mathbf{G}_W \circ \mathbf{G}_A \circ
     \mathbf{G}_\Omega\bigr)\Bigr),
 \end{equation}
-em que $\mathbf{J} = \mathbf{1}\mathbf{1}^\top$, e as distâncias são as da Equação \eqref{eq:gram_distance}. A Figura \ref{fig:gram_construcao} ilustra cada etapa. O \textit{kernel} linear preserva a interação multiplicativa entre as fontes, que, com \textit{kernels} gaussianos, se reduziria a uma soma das métricas. A normalização angular impede que a fonte de maior amplitude domine a composição (sem ela, a ordenação do produto concorda com a do gradiente entre $0{,}95$ e $1{,}00$), e o deslocamento por $\mathbf{J}$ evita que o produto de três cossenos em torno de zero torne a Gram numericamente diagonal, enquanto o centramento remove a direção uniforme que ele injeta no espectro. Pela Proposição \ref{prop:invariancia_distancias}, só $T_a$ e $\mathbf{J}$ alteram a geometria, e a sua contribuição é verificada por ablação (Subseção \ref{subsec:experimentos}).
+em que $\mathbf{J} = \mathbf{1}\mathbf{1}^\top$, e as distâncias são as da Equação \eqref{eq:gram_distance}. O \textit{kernel} linear preserva a interação multiplicativa entre as fontes, que \textit{kernels} gaussianos reduziriam a um \textit{kernel} sobre a concatenação (Subseção \ref{subsec:tensor_similaridade}). A normalização angular impede que a fonte de maior amplitude domine a composição, o deslocamento por $\mathbf{J}$ evita que o produto de três cossenos em torno de zero torne a Gram numericamente diagonal, e a centragem remove a direção uniforme que ele injeta no espectro. Pela Proposição \ref{prop:invariancia_distancias}, só $T_a$ e $\mathbf{J}$ alteram a geometria, e a sua contribuição é verificada por ablação.
 
-\begin{figure}[pos=htbp]
-\centering
-\includegraphics[width=\textwidth]{gram_construcao.pdf}
-\caption{Construção da matriz de Gram, ilustrada sobre a base \texttt{segment} (sete classes, vinte amostras por classe), no bloco \texttt{b3} do perceptron multicamadas com alvo fixo. Da esquerda para a direita são apresentadas as matrizes de Gram componentes ($\mathbf{G}_W$, $\mathbf{G}_A$ e $\mathbf{G}_\Omega$), o produto de Hadamard que as compõe e a matriz de Gram após o centramento e a normalização em traço. Os objetos estão ordenados por classe, com as fronteiras entre as classes marcadas por linhas claras, e tons escuros indicam maior similaridade.}
-\label{fig:gram_construcao}
-\end{figure}
+
+\paragraph*{Fontes das árvores e florestas}
+
+Uma árvore de decisão não tem ativações contínuas nem gradiente, e aplicar-lhe o método exige apenas outra escolha de fontes. Os blocos são profundidades $\ell$ da árvore, e cada amostra tem três fontes em cada profundidade: o \textbf{caminho}, o indicador dos nós visitados até $\ell$; a \textbf{folga}, a quantidade $(x_f - t)/\sigma_f$ em cada nó já atravessado, em que $t$ é o limiar do nó e $\sigma_f$ o desvio-padrão do atributo $f$, isto é, quanto falta para a amostra mudar de ramo; e as \textbf{classes}, a distribuição de classes do nó atual. Numa floresta, cada fonte é a concatenação das fontes das suas árvores, de modo que, com o \textit{kernel} linear, a Gram de cada fonte é a soma das Gram das árvores. Os \textit{kernels}, as transformações e a composição são os mesmos das redes.
+
+\paragraph*{Piso}\label{subsec:pisos}
+
+Um piso indica o valor de uma leitura se a geometria não carregasse informação, e só a geometria deve mudar entre a medida e o seu piso. Medir o modelo não treinado contra a sua própria predição mudaria também o alvo e seria degenerado, visto que, na inicialização, a predição se concentra em uma única classe. Por isso é adotado o \textbf{piso cruzado}: a geometria do modelo não treinado é medida contra o comportamento do modelo treinado. Nas árvores e florestas, que não têm uma inicialização, o modelo não treinado é substituído pelo mesmo modelo treinado sobre rótulos embaralhados. Nas leituras espaciais, o piso adicional é um mapa que marca apenas o centro da imagem. Nas leituras de pares, são a ordem aleatória entre os atributos que diferem e um piso de especificidade, o mesmo mapa calculado contra uma terceira amostra de classe não envolvida.
 
 \subsection{Experimentos}\label{subsec:experimentos}
 
-\textbf{Leituras de comportamento (P1).} São três: a acurácia de $k$-vizinhos \textit{leave-one-out} contra a predição do modelo, a área sob a curva ROC da margem geométrica como preditora do acerto e a correlação de Spearman, no nível de classe, entre a proximidade dos pares de classes e a \textbf{confusão suave}, a probabilidade média que o modelo atribui à classe $b$ nas amostras da classe $a$, simetrizada e calculada sobre o teste inteiro. A \textbf{margem geométrica} de um objeto $i$ agrupa os objetos pela classe que o modelo \emph{prediz}:
+\textbf{Leituras de comportamento (P1).} São três: a acurácia de $k$-vizinhos \textit{leave-one-out}, com $k = 5$, contra a predição do modelo, a área sob a curva ROC da margem geométrica como preditora do acerto e a correlação de Spearman, no nível de classe, entre a proximidade dos pares de classes e a \textbf{confusão suave}, a probabilidade média que o modelo atribui à classe $b$ nas amostras da classe $a$, simetrizada e calculada sobre o teste inteiro. A \textbf{margem geométrica} de um objeto $i$ agrupa os objetos pela classe que o modelo \emph{prediz}:
 \begin{equation}\label{eq:margem_geometrica}
-    \mu_i \;=\; \frac{\bar d_{i,\mathrm{viz}} - \bar d_{i,\hat y_i}}{\bar d_{i,\mathrm{viz}} + \bar d_{i,\hat y_i}},
+    \gamma_i \;=\; \frac{\bar d_{i,\mathrm{viz}} - \bar d_{i,\hat y_i}}{\bar d_{i,\mathrm{viz}} + \bar d_{i,\hat y_i}},
 \end{equation}
-em que $\bar d_{i,c}$ é a distância média de $i$ aos objetos preditos na classe $c$, $\hat y_i$ é a predição de $i$ e $\bar d_{i,\mathrm{viz}}$ é a menor distância média às demais classes preditas. O rótulo entra apenas como a resposta a prever, de modo que a margem é um sinal disponível em uso. Ela é comparada à probabilidade máxima do \textit{softmax} \citep{Hendrycks2017}, à margem entre os dois maiores \textit{logits}, ao \textit{trust score} \citep{Jiang2018} e à distância de Mahalanobis com covariância compartilhada \citep{Lee2018}, os dois últimos nas ativações do último bloco, e os $k$-vizinhos na Gram são comparados aos $k$-vizinhos nos \textit{logits} e nas ativações do último bloco, que recuperam a predição quase por construção \citep{Papyan2020}.
+em que $\bar d_{i,c}$ é a distância média de $i$ aos seus $k = 5$ vizinhos mais próximos entre os objetos preditos na classe $c$ (sem o próprio $i$), $\hat y_i$ é a predição de $i$ e $\bar d_{i,\mathrm{viz}}$ é a menor dessas distâncias entre as demais classes preditas. A margem é, assim, local, como a leitura de $k$-vizinhos. O rótulo entra apenas como a resposta a prever, de modo que a margem é um sinal disponível em uso. Ela é comparada à probabilidade máxima do \textit{softmax} \citep{Hendrycks2017}, à margem entre os dois maiores \textit{logits}, ao \textit{trust score} \citep{Jiang2018} e à distância de Mahalanobis com covariância compartilhada \citep{Lee2018}, os dois últimos nas ativações do último bloco, e os $k$-vizinhos e a margem na Gram são comparados aos mesmos cálculos nos \textit{logits} e nas ativações do último bloco, que recuperam a predição quase por construção \citep{Papyan2020}. Para saber se a margem traz informação que a saída não tem, ela é medida também só entre os objetos de probabilidade máxima acima da mediana, onde estão os erros confiantes, e combinada à probabilidade máxima numa regressão logística avaliada fora da dobra (validação cruzada estratificada), contra a probabilidade máxima sozinha.
 
-\textbf{Ablações e referências (P2, P3 e P8).} A composição é comparada a cada fonte isolada, e só acrescenta informação se superar a \emph{melhor} delas. Para isolar a forma da composição, o produto de Hadamard é comparado à composição aditiva $\frac{1}{d}\sum_l \mathbf{G}_l$, com as mesmas fontes e a mesma normalização, que cobre também a concatenação, visto que, com \textit{kernels} lineares e fontes normalizadas, a Gram angular da concatenação é a média das Gram angulares. O produto é repetido ainda sem $T_a$ (cada Gram linear dividida pela média da sua diagonal), sem $\mathbf{J}$ e sem os dois. Para P3, a Gram é decomposta como $\hat{\mathbf{G}} = a\,\hat{K}_{\mathrm{ativ}} + R$, com $a = \mathrm{CKA}(\mathbf{G}, K_{\mathrm{ativ}})$, cada parte projetada no cone semidefinido positivo e avaliada pelas leituras de comportamento, e a análise representacional euclidiana (RSA) sobre as ativações serve de referência. Para P8, a leitura é a área sob a curva ROC com que a proximidade média entre duas classes separa os pares do mesmo grupo semântico, e a referência de comportamento é a mesma área calculada sobre a confusão suave.
+\textbf{Ablações e referências (P2 e P7).} A composição é comparada a cada fonte isolada, e só acrescenta informação se superar a \emph{melhor} delas. Para isolar a forma da composição, o produto de Hadamard é comparado à composição aditiva $\frac{1}{d}\sum_l \mathbf{G}_l$, com as mesmas fontes e normalização, que equivale à concatenação de fontes normalizadas com \textit{kernel} linear. O produto é repetido ainda sem $T_a$ (cada Gram linear dividida pela média da sua diagonal), sem $\mathbf{J}$ e sem os dois. A fonte de ativações isolada é o mesmo objeto que a CKA linear \citep{Kornblith2019} e a RSA \citep{Kriegeskorte2008} examinam, de modo que superá-la significa extrair das fontes compostas uma informação sobre o comportamento que essas análises não alcançam. Para P7, a leitura é a área sob a curva ROC com que a proximidade média entre duas classes separa os pares da mesma superclasse no CIFAR-100 e a correlação de Spearman entre essa proximidade e a similaridade dos vetores de atributos na AWA, e a referência de comportamento é a mesma leitura calculada sobre a confusão suave.
 
-\textbf{Leituras espectrais (P4).} São a fração das direções de classe contida em $V_r$ e $\widehat{E}_{\mathrm{ratio}}$ como preditora do erro, com $r = Q-1$ para todas as representações, para que uma diferença no número de modos retidos não seja lida como diferença de geometria.
+\textbf{Leituras espectrais (P3).} São a fração das direções de classe contida em $V_r$ e $\widehat{E}_{\mathrm{ratio}}$ como preditora do erro, com $r = Q-1$ para todas as representações, para que uma diferença no número de modos retidos não seja lida como diferença de geometria.
 
-\textbf{Leituras espaciais (P5).} Os objetos são as posições de uma única imagem, e o campo de energia e os conjuntos de nível são validados pela máscara do animal e por deleção (Subseção \ref{subsec:res_campo}).
+\textbf{Leituras espaciais (P4).} Os objetos são as posições de uma única imagem, na resolução espacial do bloco reduzida por \textit{pooling} médio a no máximo $32\times32$, e não a grade de $4\times4$ das demais leituras, e o campo de energia e os conjuntos de nível são validados pela máscara do animal e por deleção.
 
-\textbf{Leitura de pares (P6).} Para cada amostra $i$ classificada corretamente, o par $j$ é a amostra mais próxima de $i$ nos atributos entre as que o modelo classifica de outra forma, isto é, um contrafactual observado \citep{KeaneSmyth2020}. Nos dados tabulares, cada atributo $f$ recebe a pontuação
+\textbf{Leitura de pares (P5).} Para cada amostra $i$ classificada corretamente, o par $j$ é a amostra mais próxima de $i$ nos atributos entre as que o modelo classifica de outra forma, isto é, um contrafactual observado \citep{KeaneSmyth2020}. Nos dados tabulares, cada atributo $f$ recebe a pontuação
 \begin{equation}\label{eq:delta_d}
     \Delta_f \;=\; d_{\mathbf{G}}(i,j) - d_{\mathbf{G}}(i^{(f)},j),
 \end{equation}
-em que $i^{(f)}$ é $i$ com o atributo $f$ levado ao valor de $j$, de modo que $\Delta_f$ mede quanto a intervenção $do(x_f := x_{j,f})$ aproxima $i$ do seu contrafactual no espaço do modelo, a partir das $F + 2$ linhas formadas por $i$, $j$ e as $F$ versões de $i$. A validação constrói contrafactuais sintéticos, como o NICE \citep{Brughmans2024}: trocam-se os $k$ primeiros atributos do ranking e mede-se se a predição de $i$ passa a ser a de $j$, e um ranking melhor produz um contrafactual válido com menos trocas. Nas bases tabulares, o método é comparado à diferença bruta $|\Delta x|$, a $\nabla f\cdot\Delta x$ e aos gradientes integrados \citep{Sundararajan2017} da margem $f_{c_j}-f_{c_i}$ no caminho reto de $x_i$ a $x_j$. Nas imagens, a unidade é a região, as posições das duas imagens entram em uma única Gram de ordem $2P$, e a validação é a deleção na ordem do mapa, medindo a margem $f_{c_i} - f_{c_j}$.
+em que $i^{(f)}$ é $i$ com o atributo $f$ levado ao valor de $j$, de modo que $\Delta_f$ mede quanto a intervenção $do(x_f := x_{j,f})$ aproxima $i$ do seu contrafactual no espaço do modelo, a partir das $F + 2$ linhas formadas por $i$, $j$ e as $F$ versões de $i$. A validação constrói contrafactuais sintéticos, como o NICE \citep{Brughmans2024}: trocam-se os $k$ primeiros atributos do ranking e mede-se se a predição de $i$ passa a ser a de $j$, e um ranking melhor produz um contrafactual válido com menos trocas. Nas bases tabulares, o método é comparado à diferença bruta $|\Delta x|$, a $\nabla f\cdot\Delta x$ e aos gradientes integrados \citep{Sundararajan2017} da margem entre as duas classes, $m_{c_j,c_i}(x) = f_{c_j}(x) - f_{c_i}(x)$, no caminho reto de $x_i$ a $x_j$. Os gradientes integrados somam exatamente a variação da margem que o teste de trocas mede e são, por isso, o teto do teste, e não um concorrente: a leitura relevante é a fração desse teto que o método alcança com $F+2$ avaliações do modelo. O método é comparado também ao SHAP, ao LIME e ao DiCE, nas formas contrastiva e usual descritas no estudo de caso (Subseção \ref{subsec:estudos_caso}), com o SHAP calculado pelo KernelSHAP. Uma consulta ao DiCE que exceda 60 segundos conta como contrafactual não encontrado. Nas imagens, avaliadas no Pet, a unidade é a região, as posições das duas imagens entram em uma única Gram de ordem $2P$, e a validação é a deleção na ordem do mapa, medindo a margem $m_{c_i,c_j}$.
 
-\textbf{Datação (P7).} Em modo de inferência, a rede é um modelo causal estrutural determinístico e sem confundimento, $h_\ell = f_\ell(h_{\ell-1})$, de modo que a intervenção pode ser executada diretamente \citep{Pearl2009}:
-\begin{equation}\label{eq:intervencao}
-    R(\ell,\sigma) \;=\; \Pr\Bigl(\hat{y} \neq \hat{y}_{\text{limpo}}
-    \;\Bigm|\; do\bigl(h_\ell := h_\ell + \sigma\,s_\ell \odot \varepsilon\bigr)\Bigr),
-    \qquad \varepsilon \sim \mathcal{N}(0, I),
+Como referência externa a todos os rankings, são gerados dados sintéticos com 16 atributos, dos quais só os quatro primeiros geram as seis classes \citep{Guyon2003}, e a leitura é a fração dos quatro primeiros atributos de cada ranking que são informativos, cujo acaso é $4/16$.
+
+\textbf{Construção do contrafactual (P5).} A segunda parte de P5 usa a geometria para \emph{construir} um contrafactual, isto é, responder ao que precisaria mudar em $i$ para que o modelo o classificasse como $j$ \citep{Wachter2018, Guidotti2022}, recalculando a escolha a cada passo para enxergar os atributos que só importam depois que outro mudou. O alvo é a média $\bar{x}$ dos $k = 5$ objetos preditos na classe $c$ de $j$ mais próximos de $i$ na Gram conjunta, de modo que o contrafactual pode combinar características de várias amostras reais da outra classe. A direção vem da diferencial do \textit{kernel}. Seja $u(x) = (u_1(x), \dots, u_d(x))$ a representação de $x$, as fontes normalizadas que entram nos \textit{kernels} componentes, e seja $C$ o conjunto dos objetos da amostra da Gram preditos como $c$, cujo centroide no espaço de representação define a similaridade média
+\begin{equation}\label{eq:similaridade_classe}
+    \bar{k}_c(u) \;=\; \frac{1}{|C|}\sum_{r \in C} \prod_{l=1}^{d} k_l\bigl(u_l, u_l(r)\bigr),
 \end{equation}
-em que $s_\ell$ é o vetor de desvios-padrão por canal do bloco, o que torna $\sigma$ comparável entre blocos. Como as duas datações tendem a crescer com a profundidade, a concordância é calculada também sobre as diferenças entre blocos consecutivos, que removem essa tendência comum.
-
-\subsection{Estudos de caso}\label{subsec:estudos_caso}
-
-Os estudos de caso comparam o método a técnicas estabelecidas, e não apenas a pisos, em duas bases. A \texttt{letter} é um exemplo positivo das bases tabulares da suíte. O HELOC é usado pelas comparações publicadas com técnicas de explicação contrafactual \citep{Guidotti2022, Wang2026} e para examinar uma limitação do próprio método, o regime binário.
-
-Na \texttt{letter} \citep{FreySlate1991}, em que o perceptron multicamadas acerta $0{,}97$, os 16 atributos são estatísticas da imagem da letra (posição e dimensões da caixa que a envolve, número de píxeis acesos, momentos e contagens de bordas), e, com $F = 16$, o valor de Shapley de um par pode ser calculado de forma exata. Cada par é formado por uma amostra que o modelo classifica corretamente ($i$) e pela amostra mais próxima que ele classifica de outra forma ($j$).
-
-No HELOC \citep{FICO2018}, a pergunta é \emph{quais características do histórico financeiro precisariam ser diferentes para que o modelo classificasse este cliente como de menor risco?} A base reúne $10\,459$ solicitantes de crédito com garantia imobiliária, com 23 atributos do histórico de crédito com significado (atrasos, consultas, uso do crédito rotativo, idade das contas) e o desempenho de pagamento como rótulo (\textit{Bad} ou \textit{Good}). Ela foi publicada pela própria FICO como desafio de explicabilidade, é usada nos \textit{benchmarks} de explicações contrafactuais de \citet{Guidotti2022}, na mesma versão, e de \citet{Wang2026}, e, com $F = 23$, ainda permite calcular o valor de Shapley de um par de forma exata. Ficam de fora as 588 linhas sem nenhum registro de \textit{bureau}, em que todos os atributos valem $-9$. Os demais códigos especiais do dicionário de dados são tratados sem criar atributos: $-7$, que significa que a condição nunca ocorreu e só aparece em atributos do tipo ``meses desde'', passa ao maior valor observado mais um, e $-8$ e os $-9$ restantes passam à mediana dos valores válidos. Cada par é formado por um cliente que o modelo classifica corretamente como \textit{Bad} ($i$) e pelo cliente mais próximo que ele classifica como \textit{Good} ($j$), a única direção em que um contrafactual faz sentido como recurso.
-
-O regime binário motivou três hipóteses fixadas antes das medições. A primeira é que a fonte $\Omega$ degenera, visto que, com alvo fixo e duas classes, os gradientes de objetos diferentes tendem a apontar na mesma direção. Ela é medida, em cada bloco, pela razão de participação da Gram angular de cada fonte e pelo cosseno médio entre objetos distintos, comparados aos de duas bases multiclasse da suíte, a \texttt{letter} e a \texttt{satimage}. A segunda é que o método se sustenta sem $\Omega$, o que é verificado repetindo todas as leituras só com $W$ e $A$. A terceira é que a construção sequencial do contrafactual continua mais esparsa do que o ranking fixo e pelo menos tão esparsa quanto a guia pela saída do modelo.
-
-\subsubsection*{O método, o SHAP, o LIME, os gradientes integrados e o DiCE (P6)}
-
-O modelo explicado é o perceptron multicamadas das bases tabulares, com cinco sementes e cem pares por semente em cada base, e o ranking do método é o da Gram conjunta de \texttt{b3}, com e sem a fonte $\Omega$. Cada técnica é avaliada em duas formas. A \textbf{forma contrastiva} explica a margem $m = f_{c_j} - f_{c_i}$ tomando $j$ como referência, como o método:
-\begin{itemize}
-    \item o valor de Shapley exato do jogo $v(S) = m(x_j^{S}, x_i^{\bar S}) - m(x_i)$, isto é, o \textit{baseline Shapley} com $j$ de referência \citep{SundararajanNajmi2020}, calculado sobre os $2^{F}$ subconjuntos na GPU, e o SHAP intervencional \citep{LundbergLee2017} lido como $\phi_m(x_j) - \phi_m(x_i)$;
-    \item o LIME \citep{Ribeiro2016}, ajustado sobre $m$ em torno de $x_i$, com cada atributo pontuado pela variação prevista ao levá-lo ao valor de $j$;
-    \item os gradientes integrados de $m$ de $x_i$ a $x_j$;
-    \item o DiCE \citep{Mothilal2020}, que gera contrafactuais de $x_i$ para a classe de $j$, com cada atributo pontuado pela fração dos contrafactuais que o alteram, restrita aos atributos em que $x_i$ e $x_j$ diferem.
-\end{itemize}
-O Shapley com $j$ de referência e os gradientes integrados somam exatamente a variação da margem entre as duas amostras, que é o que o teste de trocas mede, e por isso funcionam como o limite superior do teste. A \textbf{forma usual} do SHAP e do LIME explica apenas a amostra $i$. Como o método tem custo fixo por par, as técnicas são comparadas também com o mesmo orçamento de avaliações do modelo, estimando o Shapley por permutações amostradas \citep{Strumbelj2014} e variando o número de perturbações do LIME. Como corroboração, uma árvore de decisão \citep{Breiman1984} é treinada sobre os rótulos, sem acesso ao perceptron multicamadas, e a sua explicação de um par é o atributo do nó em que os caminhos de $i$ e de $j$ se separam, avaliado nos pares em que a árvore reproduz as duas predições do perceptron multicamadas. O número mínimo de amostras por folha é o de maior acurácia de validação entre 1, 3, 10, 30, 50 e 100: na \texttt{letter}, a árvore cresce até o fim (uma amostra), e, no HELOC, folhas menores que 100 amostras decoram o ruído. No nível global, as importâncias são comparadas à importância por permutação no perceptron multicamadas \citep{Breiman2001}.
-
-Para comparar os rankings com uma referência externa a todos eles, são gerados dados sintéticos com 16 atributos, dos quais apenas os quatro primeiros entram na geração das seis classes, e os demais são ruído independente do rótulo \citep{Guyon2003}. Sobre o mesmo perceptron multicamadas e a mesma escolha de pares, a leitura é a fração dos quatro primeiros atributos de cada ranking que são informativos, cujo acaso é $4/16$.
-
-\subsubsection*{Construção do contrafactual (P6)}
-
-A segunda parte de P6 usa a mesma pontuação para \emph{construir} um contrafactual, isto é, responder ao que precisaria mudar em $i$ para que o modelo o classificasse como $j$ \citep{Wachter2018, Guidotti2022}, recalculando o ranking a cada passo para enxergar os atributos que só importam depois que outro mudou. O alvo é a média $\mu$ dos $k = 5$ objetos preditos na classe de $j$ mais próximos de $i$ na Gram conjunta, de modo que o contrafactual pode combinar características de várias amostras reais da outra classe (Algoritmo \ref{alg:contrafactual}).
+e, como $k(x,x) = 1$, aumentar $\bar{k}_c$ equivale a aproximar $x$ desse centroide. O ganho de levar o atributo $f$ ao alvo é a derivada de $\bar{k}_c$ na representação, projetada no deslocamento que essa mudança provoca,
+\begin{equation}\label{eq:ganho_contrafactual}
+    g_f(x) \;=\; \bigl\langle \nabla_u \bar{k}_c\bigl(u(x)\bigr),\; u\bigl(x^{(f\to\bar{x})}\bigr) - u(x) \bigr\rangle,
+\end{equation}
+em que $x^{(f\to\bar{x})}$ é $x$ com o atributo $f$ levado a $\bar{x}_f$. O gradiente tem forma fechada para qualquer \textit{kernel}, e o modelo entra apenas pelas representações, obtidas por passagens para a frente, de modo que a mesma regra se aplica às redes e às árvores, cujas fontes não são diferenciáveis na entrada (Algoritmo \ref{alg:contrafactual}).
 
 \begin{algorithm}[htbp]
 \caption{Contrafactual sequencial guiado pela geometria}
 \label{alg:contrafactual}
 \begin{algorithmic}[1]
-\Require amostra $x_i$, classe alvo $c$, número de vizinhos $k$, frações $t \in \{\tfrac14, \tfrac12, \tfrac34, 1\}$
+\Require amostra $x_i$, classe alvo $c$, objetos $C$ da amostra da Gram preditos como $c$, número de vizinhos $k$, frações $t \in \{\tfrac14, \tfrac12, \tfrac34, 1\}$
 \Ensure contrafactual $x'$ classificado como $c$, ou falha
-\State $S \gets$ os $k$ objetos preditos como $c$ mais próximos de $x_i$ segundo $d_{\mathbf{G}}$; \quad $\mu \gets$ média de $S$ nos atributos
-\State $x \gets x_i$; \quad $R \gets \{f : \mu_f \neq x_{i,f}\}$
+\State $S \gets$ os $k$ objetos preditos como $c$ mais próximos de $x_i$ segundo $d_{\mathbf{G}}$; \quad $\bar{x} \gets$ média de $S$ nos atributos
+\State $x \gets x_i$; \quad $R \gets \{f : \bar{x}_f \neq x_{i,f}\}$
 \While{$R \neq \emptyset$}
-    \State $f \gets \arg\max_{f \in R} \bigl[D_S(x) - D_S(x^{(f \to \mu)})\bigr]$ \Comment{$D_S$: distância média aos objetos de $S$}
+    \State $f \gets \arg\max_{f \in R} g_f(x)$ \Comment{eq.~\eqref{eq:ganho_contrafactual}}
     \State $R \gets R \setminus \{f\}$; \quad $a \gets x_f$
     \For{cada fração $t$}
-        \State $x_f \gets a + t\,(\mu_f - a)$
+        \State $x_f \gets a + t\,(\bar{x}_f - a)$
         \If{o modelo classifica $x$ como $c$} \Return $x$ \EndIf
     \EndFor
 \EndWhile
@@ -206,20 +333,42 @@ A segunda parte de P6 usa a mesma pontuação para \emph{construir} um contrafac
 \end{algorithmic}
 \end{algorithm}
 
-O contrafactual é válido por construção quando o procedimento termina. A esparsidade, a proximidade e a plausibilidade \citep{Guidotti2022} são medidas pelo número de atributos alterados, pela distância $L_1$ padronizada a $x_i$ e pela distância padronizada ao objeto de treino mais próximo predito na classe alvo, e a acionabilidade é imediata, bastando retirar de $R$ os atributos imutáveis. O procedimento é comparado à mesma rotina sem $\Omega$, com o ranking fixo, guiada pela saída do modelo (pelo ganho na margem $f_c - f_{c_i}$, como o NICE \citep{Brughmans2024}) e em ordem aleatória, e aos contrafactuais do DiCE, dos quais se reportam o mais esparso e a média dos válidos. A referência exata é o menor subconjunto de atributos levados a $\mu$ que muda a predição, obtido por enumeração dos $2^{F}$ subconjuntos no perceptron multicamadas e por busca exata nos caminhos da árvore. No HELOC, tudo é repetido com os atributos imutáveis congelados, a estimativa externa de risco, que é um escore e não um comportamento, e os três que só dependem do tempo de histórico, e, no DiCE, pela lista de atributos que ele pode variar.
+O contrafactual é válido por construção quando o procedimento termina. A esparsidade, a proximidade e a plausibilidade \citep{Guidotti2022} são medidas pelo número de atributos alterados, pela distância $L_1$ padronizada a $x_i$ e pela distância padronizada ao objeto de treino mais próximo predito na classe alvo, e a acionabilidade é imediata, bastando retirar de $R$ os atributos imutáveis. No MLP, o procedimento é comparado à mesma rotina sem $\Omega$, com o ganho calculado uma única vez a partir de $x_i$, guiada pela saída do modelo (pelo ganho na margem $m_{c,c_i}$, como o NICE \citep{Brughmans2024}) e em ordem aleatória.
 
-\subsubsection*{O método aplicado a uma árvore de decisão (P6)}
+\textbf{Datação (P6).} Em modo de inferência, a rede é um modelo causal estrutural determinístico e sem confundimento, $h_\ell = f_\ell(h_{\ell-1})$, de modo que a intervenção pode ser executada diretamente \citep{Pearl2009}:
+\begin{equation}\label{eq:intervencao}
+    R(\ell,\sigma) \;=\; \Pr\Bigl(\hat{y} \neq \hat{y}_{\text{limpo}}
+    \;\Bigm|\; do\bigl(h_\ell := h_\ell + \sigma\,s_\ell \odot \varepsilon\bigr)\Bigr),
+    \qquad \varepsilon \sim \mathcal{N}(0, I),
+\end{equation}
+em que $s_\ell$ é o vetor de desvios-padrão por canal do bloco, o que torna $\sigma$ comparável entre blocos, com $\sigma \in \{1, 2, 4\}$. A datação por intervenção é a estabilidade $1 - R(\ell, 2)$ de cada bloco, e a concordância é a correlação de Spearman, ao longo dos blocos, entre ela e a acurácia de $k$-vizinhos de P1. Como as duas datações tendem a crescer com a profundidade, a concordância é calculada também sobre as diferenças entre blocos consecutivos, que removem essa tendência comum.
 
-Se o método é modelo-agnóstico, aplicá-lo a um modelo sem ativações contínuas nem gradiente deve exigir apenas outra escolha de fontes, e a árvore fornece uma resposta conhecida pelo seu caminho de decisão. A árvore é a mesma da corroboração, treinada sobre os rótulos de cada base, e os pares seguem a mesma regra, sobre as predições da própria árvore. Os blocos são as profundidades $\ell$ da árvore, e cada amostra tem três fontes em cada profundidade: o \textbf{caminho}, o indicador dos nós visitados até $\ell$; a \textbf{folga}, a quantidade $(x_f - t)/\sigma_f$ em cada nó já atravessado, isto é, quanto falta para a amostra mudar de ramo; e as \textbf{classes}, a distribuição de classes do nó atual. A composição e a leitura de pares são as mesmas das redes. As referências são o atributo do nó de separação, que deve ser o primeiro do ranking, a profundidade dessa separação, que deve coincidir com a profundidade em que o atributo passa a ser o primeiro (verificando a datação de P7), e o contrafactual mínimo, obtido por uma busca exata nos caminhos da árvore, equivalente à enumeração dos $2^{F}$ subconjuntos de trocas. O valor de Shapley com $j$ de referência da própria árvore é calculado de forma exata pelo TreeSHAP intervencional \citep{Lundberg2020}, com $x_i$ como único ponto de fundo. O piso é o método aplicado a uma árvore treinada sobre rótulos embaralhados. Como o caminho já codifica o nó de separação, o estudo é repetido sem essa fonte.
+\subsection{Estudo de caso: árvores de decisão e florestas aleatórias}\label{subsec:estudos_caso}
+
+O estudo de caso repete P1, P5 e P6 em dois modelos sem ativações contínuas nem gradiente, uma árvore de decisão \citep{Breiman1984} e uma floresta aleatória \citep{Breiman2001}, com as fontes da Subseção \ref{subsec:fontes}, para verificar se outra escolha de fontes basta para aplicar o método e para compará-lo às técnicas de explicação estabelecidas em modelos em que parte das respostas certas é conhecida pela estrutura do próprio modelo, e não definida por uma dessas técnicas.
+
+\paragraph*{Modelos e bases}
+
+Os dois modelos são treinados sobre os rótulos de cada base da suíte tabular, com a mesma partição e as mesmas sementes do MLP. O número mínimo de amostras por folha é o de maior acurácia de validação entre 1, 3, 10, 30, 50 e 100, e a floresta tem 100 árvores, cada divisão sorteando $\lfloor\sqrt{F}\rfloor$ atributos. Os blocos são sete profundidades igualmente espaçadas entre 1 e a profundidade máxima $D$ do modelo, $\ell_b = \lceil bD/7\rceil$ para $b = 1,\dots,7$, à semelhança dos sete estados das redes, e uma amostra cujo caminho termina antes de $\ell_b$ permanece na sua folha. O piso cruzado é descrito na Subseção \ref{subsec:pisos}.
+
+A suíte é acompanhada do HELOC \citep{FICO2018}, em que a pergunta é \emph{quais características do histórico financeiro precisariam ser diferentes para que o modelo classificasse este cliente como de menor risco?} A base reúne $10\,459$ solicitantes de crédito, com 23 atributos do histórico de crédito e o desempenho de pagamento como rótulo (\textit{Bad} ou \textit{Good}), e foi publicada pela FICO como desafio de explicabilidade e usada nos \textit{benchmarks} de explicações contrafactuais de \citet{Guidotti2022} e de \citet{Wang2026}. Ficam de fora as 588 linhas sem nenhum registro de \textit{bureau}, em que todos os atributos valem $-9$. Dos demais códigos especiais, $-7$, a condição nunca ocorrida, passa ao maior valor observado mais um, e $-8$ e os $-9$ restantes passam à mediana dos valores válidos. A base é binária, regime excluído das suítes por causa do gradiente (Subseção \ref{subsec:dados}), que as fontes das árvores não incluem. Cada par é formado por um cliente que o modelo classifica corretamente como \textit{Bad} ($i$) e pelo cliente mais próximo que ele classifica como \textit{Good} ($j$), a única direção em que um contrafactual faz sentido como recurso. Os atributos imutáveis, a estimativa externa de risco, que é um escore e não um comportamento, e os três que só dependem do tempo de histórico, são congelados em todas as técnicas que admitem essa restrição, e, nas demais, os contrafactuais que os alteram são contados como inválidos.
+
+\paragraph*{Comportamento e datação (P1 e P6)}
+
+As leituras de P1 são as mesmas das redes, com a predição, o acerto e a confusão suave do próprio modelo. A geometria é comparada à proximidade da floresta, a fração de árvores em que duas amostras compartilham a folha, que define um \textit{kernel} sobre a entrada \citep{Breiman2001, Scornet2016} e equivale a uma única fonte, o indicador da folha, tomada na última profundidade. A fração de votos da classe predita substitui a probabilidade máxima do \textit{softmax} como preditora do acerto, e os $k$-vizinhos na Gram são comparados aos $k$-vizinhos na entrada padronizada. A referência de P6 dispensa o ruído gaussiano: truncar o modelo na profundidade $\ell$, predizendo pela distribuição de classes do nó alcançado, é uma intervenção direta sobre a sua estrutura, e a datação por intervenção é a concordância entre a predição truncada e a completa. Na árvore, a datação de cada par tem ainda uma resposta exata, a profundidade em que os caminhos de $i$ e de $j$ se separam.
+
+\paragraph*{Atribuição contrastiva (P5)}
+
+Os pares seguem a regra das redes, sobre as predições do próprio modelo, com cem pares por semente em cada base, e o ranking do método é o da Gram conjunta na última profundidade. Ele é comparado a três técnicas, cada uma em duas formas. A \textbf{forma contrastiva} explica a diferença entre as probabilidades das duas classes, $p_{c_j}(x) - p_{c_i}(x)$, tomando $j$ como referência, como o método: (i) o SHAP intervencional, calculado de forma exata pelo TreeSHAP \citep{LundbergLee2017, Lundberg2020} com $x_j$ como único ponto de fundo, que coincide com o \textit{baseline Shapley} com $j$ de referência \citep{SundararajanNajmi2020}; (ii) o LIME \citep{Ribeiro2016}, ajustado sobre a mesma diferença em torno de $x_i$, com cada atributo pontuado pela variação prevista ao levá-lo ao valor de $j$; (iii) o DiCE \citep{Mothilal2020}, no seu método genético agnóstico ao modelo, que gera contrafactuais de $x_i$ para a classe de $j$, com cada atributo pontuado pela fração dos contrafactuais que o alteram, restrita aos atributos em que $x_i$ e $x_j$ diferem.
+
+A \textbf{forma usual} do SHAP e do LIME explica apenas a amostra $i$, com a distribuição de treino como fundo. Como os gradientes integrados nas redes, o SHAP contrastivo é o teto do teste de trocas, e não um concorrente.
+
+As referências que não dependem de nenhuma das técnicas são três. Na árvore, o atributo do nó em que os caminhos de $i$ e de $j$ se separam deve ser o primeiro do ranking, e a profundidade em que ele passa a sê-lo deve coincidir com a da separação. Nos dois modelos, nas bases com $F\leq24$, o contrafactual mínimo, o menor subconjunto de atributos levados ao alvo $\bar{x}$ do Algoritmo \ref{alg:contrafactual} que muda a predição, é obtido por enumeração dos $2^{F}$ subconjuntos, e um bom ranking deve concentrar os seus atributos no início. Nos dados sintéticos de P5, os quatro atributos informativos devem ocupar o início do ranking. Como o caminho já codifica o nó de separação, o estudo da árvore é repetido sem essa fonte. No HELOC, a mesma referência permite reconstruir as regras da árvore pela geometria: para cada nó em que algum par se separa, a regra recuperada é o atributo que o método põe em primeiro lugar e o intervalo em que o limiar precisa estar para separar os pares em que ele acerta, comparados ao atributo e ao limiar do nó.
+
+\paragraph*{Construção do contrafactual (P5)}
+
+O Algoritmo \ref{alg:contrafactual} é aplicado aos dois modelos e comparado ao DiCE, do qual se reportam o contrafactual mais esparso e a média dos válidos, e ao \textit{Feature Tweaking} \citep{Tolomei2017}, técnica própria de conjuntos de árvores que desloca a amostra para dentro das folhas que dão a classe alvo. As medidas são as da Subseção \ref{subsec:experimentos}, a esparsidade é expressa também em relação ao contrafactual mínimo exato, e o custo é medido pelo número de avaliações do modelo e pelo tempo.
 
 \subsection{Análise estatística}\label{subsec:estatistica}
 
-Cada afirmação é reportada pela fração das execuções em que se sustenta e, quando o número de unidades permite, por um teste pareado. As comparações entre duas representações usam o teste de postos sinalizados de Wilcoxon, bilateral, com correção de Holm sobre os sete blocos de cada afirmação, e intervalos de confiança \textit{bootstrap} de 95\% da diferença média. As comparações entre mais de duas representações nas bases tabulares usam o teste de Friedman com o pós-teste de Nemenyi \citep{Demsar2006}. A unidade é a base (média entre sementes) nas tabulares, como recomenda \citet{Demsar2006}, e a semente nas imagens. Com oito sementes, o menor valor-$p$ bilateral possível do Wilcoxon é $2/2^8 \approx 0{,}008$, de modo que uma comparação nas imagens só é significativa quando se sustenta em todas, ou quase todas, as sementes.
-
-\subsection{Referências de nulidade}\label{subsec:pisos}
-
-Um piso indica o valor de uma leitura se a geometria não carregasse informação, e só a geometria deve mudar entre a medida e o seu piso. Medir o modelo não treinado contra a sua própria predição mudaria a geometria e o alvo ao mesmo tempo e seria degenerado, visto que, na inicialização, a predição se concentra em uma única classe. Por isso é adotado o \textbf{piso cruzado}: a geometria do modelo não treinado é medida contra o comportamento do modelo treinado, de modo que a única diferença é o treinamento. Nas leituras espaciais, o piso adicional é um mapa que marca apenas o centro da imagem. Nas leituras de pares, são a ordem aleatória entre os atributos que diferem e um piso de especificidade, o mesmo mapa calculado contra uma terceira amostra de classe não envolvida. As comparações entre representações são estritas, de modo que empates não contam como vitória, e leituras indefinidas são excluídas da contagem.
-
-\subsection{Reprodutibilidade}\label{subsec:reprodutibilidade}
-
-Todos os experimentos utilizam semente fixa na partição dos dados, na seleção da amostra, na inicialização e nas intervenções estocásticas, e cada execução grava um relatório com todas as medidas, os seus pisos e a configuração completa. O método está disponível como a biblioteca \texttt{fannar}, e o código de todos os experimentos está na pasta \texttt{experiments} do mesmo repositório, em \url{https://github.com/FernandoCsm-Knight/Fannar}. Além do custo do método (Subseção \ref{subsec:custo}), a instanciação exige uma passagem direta e uma reversa por objeto, isto é, $\Theta(n\kappa)$ para um modelo cuja passagem direta custa $\kappa$ \citep{GriewankWalther2008}, e a leitura de um par custa $\Theta(F\,\kappa)$. O treinamento de cada modelo leva de poucos minutos a cerca de uma hora em uma única placa gráfica.
+A regra é a mesma nas duas suítes e no estudo de caso. A unidade estatística é a base, cuja medida é a média entre as sementes e, nas leituras de pares, também entre os pares \citep{Demsar2006}. Cada afirmação é reportada pela fração das bases em que se sustenta e por um teste pareado sobre as bases: o teste de postos sinalizados de Wilcoxon, bilateral, com intervalo de confiança \textit{bootstrap} de 95\% da diferença média, quando duas representações são comparadas, e o teste de Friedman com o pós-teste de Nemenyi, quando são mais de duas. As comparações entre representações são estritas, de modo que empates não contam como vitória, e leituras indefinidas são excluídas da contagem. A correção de Holm é aplicada sobre todos os testes de uma afirmação, isto é, sobre os sete blocos de cada modelo em que ela é testada. Com quinze ou dezesseis bases, o menor valor-$p$ possível do Wilcoxon, $2/2^{15}$, permanece abaixo de $10^{-3}$ mesmo após a correção sobre catorze testes. As leituras feitas numa única base, no Pet, no CIFAR-100, na AWA e no HELOC, não admitem esse teste e são reportadas pela fração das sementes em que se sustentam, como contagens descritivas.

@@ -10,4 +10,5 @@ dist/
 htmlcov/
 *.pt
 .venv/
-experiments/outputs/
+docs/paper/experiments/outputs/
+docs/paper/experiments/outputs_old/
