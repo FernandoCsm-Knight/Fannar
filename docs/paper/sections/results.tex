@@ -1,6 +1,6 @@
 \section{Resultados}\label{sec:resultados}
 
-Os resultados desta seção são os do MLP residual nas quinze bases tabulares e os da ResNet nas dezesseis bases de imagens, com três sementes por base e alvo fixo, e, nas perguntas que exigem anotações, os do CIFAR-100 e do Oxford-IIIT Pet, com oito sementes cada. Em cada pergunta, as duas suítes são apresentadas lado a lado. Nas suítes, a unidade dos testes é a base, isto é, a média entre as sementes, e as afirmações são avaliadas por Wilcoxon bilateral com correção de Holm sobre os blocos de cada afirmação (Subseção \ref{subsec:estatistica}). O CIFAR-100 e o Pet são uma única base cada, de modo que não há bases a comparar e o teste de Wilcoxon não se aplica. Nelas, cada leitura é descrita pela média entre as oito sementes e pelo número de sementes em que a afirmação se sustenta (por exemplo, 8 de 8). Duas leituras dependem de o modelo errar o suficiente na amostra da Gram. As de acerto e de erro comparam os objetos que o modelo acerta com os que ele erra e exigem ao menos dez erros na amostra, por isso são calculadas em 13 das 15 bases tabulares e em 13 das 16 de imagens. A concordância com a confusão correlaciona a proximidade entre classes com a confusão entre elas e exige que o modelo confunda ao menos três classes. Ela é calculada em 11 bases tabulares e em 14 de imagens.
+Os resultados desta seção são os do MLP residual nas quinze bases tabulares e os da ResNet nas dezesseis bases de imagens, com três sementes por base e alvo fixo, e os do CIFAR-100 e do Oxford-IIIT Pet, com oito sementes cada. Em cada pergunta, as duas suítes são apresentadas lado a lado. Nas suítes, a unidade dos testes é a base, isto é, a média entre as sementes, e as afirmações são avaliadas por Wilcoxon bilateral com correção de Holm sobre os blocos de cada afirmação (Subseção \ref{subsec:estatistica}). O CIFAR-100 e o Pet são uma única base cada, de modo que não há bases a comparar e o teste de Wilcoxon não se aplica. Nelas, cada leitura é descrita pela média entre as oito sementes e pelo número de sementes em que a afirmação se sustenta (por exemplo, 8 de 8). Duas leituras dependem de o modelo errar o suficiente na amostra da Gram. As de acerto e de erro comparam os objetos que o modelo acerta com os que ele erra e exigem ao menos dez erros na amostra, por isso são calculadas em 13 das 15 bases tabulares e em 13 das 16 de imagens. A concordância com a confusão correlaciona a proximidade entre classes com a confusão entre elas e exige que o modelo confunda ao menos três classes. Ela é calculada em 11 bases tabulares e em 14 de imagens.
 
 \begin{table}[pos=htbp]
 \centering
@@ -25,7 +25,7 @@ $\widehat{E}_{\mathrm{ratio}}$ para o erro (P3) & $0{,}636$ & $0{,}754$ & $0{,}5
 
 \subsection{P1: A geometria reflete o comportamento do modelo?}\label{subsec:rt_comportamento}
 
-A Tabela \ref{tab:rt_p1} reúne as comparações de P1 cujo resultado é o mesmo em todos os blocos de uma suíte. Nas duas suítes, a conjunta supera o piso na recuperação da predição e na previsão do acerto em todos os blocos, e, nas imagens, também na concordância com a confusão. Na direção oposta, os $k$-vizinhos nos \textit{logits} recuperam a predição melhor que a Gram conjunta em todos os blocos das duas suítes, e o \textit{trust score} prevê o acerto melhor que a margem geométrica em todos os blocos das bases tabulares. O texto a seguir trata das comparações que dependem do bloco.
+Na Tabela \ref{tab:rt_p1}, nas duas suítes, a conjunta supera o piso na recuperação da predição e na previsão do acerto em todos os blocos, e, nas imagens, também na concordância com a confusão. Na direção oposta, os $k$-vizinhos nos \textit{logits} recuperam a predição melhor que a Gram conjunta em todos os blocos das duas suítes, e o \textit{trust score} prevê o acerto melhor que a margem geométrica em todos os blocos das bases tabulares.
 
 \begin{table}[pos=htbp]
 \centering
@@ -63,8 +63,6 @@ A concordância com a confusão é a única leitura de P1 em que as duas suítes
 
 \subsection{P2: A composição acrescenta algo às fontes isoladas?}\label{subsec:rt_composicao}
 
-As Tabelas \ref{tab:rt_fontes} e \ref{tab:rt_forma} resumem P2 bloco a bloco. Cada linha compara o Fannar a uma alternativa, e cada coluna é um bloco de uma suíte, do \texttt{stem} (\texttt{s}) a \texttt{b6} (\texttt{6}). O símbolo $+$ indica que o Fannar supera a alternativa com significância após a correção de Holm, $-$ que a alternativa o supera, e $=$ que os dois empatam. As leituras são as de P1 e P3. Os $k$-vizinhos medem se os vizinhos de uma amostra na geometria têm a mesma predição que ela, a AUC do acerto mede se a margem geométrica separa as amostras que o modelo acerta das que ele erra, e a confusão suave mede se as classes próximas na geometria são as que o modelo confunde. A contenção em $V_r$ mede se as direções principais do espaço do Fannar são as mesmas que separam as classes que o modelo prediz, e $\widehat{E}_{\mathrm{ratio}}$ mede se as amostras mal representadas por essas direções são as que o modelo erra. Os $k$-vizinhos e a AUC do acerto são leituras locais, que dependem da vizinhança de cada amostra, e a contenção e $\widehat{E}_{\mathrm{ratio}}$ são leituras espectrais, que dependem da Gram inteira.
-
 \begin{table}[pos=htbp]
 \centering
 \caption{Comparação da Gram conjunta com cada fonte isolada, bloco a bloco (\texttt{s} = \texttt{stem}, 1 a 6 = \texttt{b1} a \texttt{b6}). $+$: a conjunta supera a fonte ($p_{\mathrm{Holm}} < 0{,}05$). $-$: a fonte supera a conjunta. $=$: empatam. $\cdot$: o gradiente não é definido em \texttt{b6}.}
@@ -101,7 +99,7 @@ $\widehat{E}_{\mathrm{ratio}}$ & ativações & $=$ & $=$ & $=$ & $=$ & $=$ & $=$
 \end{tabular*}
 \end{table}
 
-Na Tabela \ref{tab:rt_fontes}, a conjunta é comparada a cada fonte isolada. Os $+$ se concentram na contenção: nas bases tabulares, a conjunta supera as três fontes em todos os blocos, e, nas imagens, supera o gradiente e os parâmetros ativados em todos os blocos e as ativações de \texttt{b3} a \texttt{b5} ($p_{\mathrm{Holm}} \leq 0{,}015$ em todos esses casos). Nas leituras locais, as suítes se separam. Nas bases tabulares predominam os empates com as ativações, e, nas imagens, a conjunta supera as três fontes na recuperação da predição de \texttt{b1} a \texttt{b5} ($p_{\mathrm{Holm}} \leq 0{,}015$). Em $\widehat{E}_{\mathrm{ratio}}$, a conjunta não supera as ativações em nenhum bloco. No CIFAR-100, ela supera as ativações na recuperação da predição e na contenção apenas de \texttt{b3} a \texttt{b5}, em ao menos sete das oito sementes.
+Na Tabela \ref{tab:rt_fontes}, os $+$ se concentram na contenção: nas bases tabulares, a conjunta supera as três fontes em todos os blocos, e, nas imagens, supera o gradiente e os parâmetros ativados em todos os blocos e as ativações de \texttt{b3} a \texttt{b5} ($p_{\mathrm{Holm}} \leq 0{,}015$ em todos esses casos). Nas leituras locais, as suítes se separam. Nas bases tabulares predominam os empates com as ativações, e, nas imagens, a conjunta supera as três fontes na recuperação da predição de \texttt{b1} a \texttt{b5} ($p_{\mathrm{Holm}} \leq 0{,}015$). Em $\widehat{E}_{\mathrm{ratio}}$, a conjunta não supera as ativações em nenhum bloco. No CIFAR-100, ela supera as ativações na recuperação da predição e na contenção apenas de \texttt{b3} a \texttt{b5}, em ao menos sete das oito sementes.
 
 \begin{table}[pos=htbp]
 \centering
@@ -147,13 +145,11 @@ $\widehat{E}_{\mathrm{ratio}}$ & $=$ & $+$ & $+$ & $+$ & $=$ & $+$ & $+$ & $=$ &
 \end{tabular*}
 \end{table}
 
-Na Tabela \ref{tab:rt_forma}, o produto completo é comparado à soma e às versões sem as escolhas feitas antes da composição. O produto e a soma empatam nas leituras locais e se separam na contenção, em que o produto vence em todos os blocos nas bases tabulares ($p_{\mathrm{Holm}} \leq 0{,}008$) e de \texttt{b3} em diante nas imagens ($p_{\mathrm{Holm}} \leq 0{,}003$). A divisão é a esperada pela teoria: na vizinhança de um objeto, os termos cruzados do produto se anulam e as duas composições têm a mesma expansão local, enquanto o espectro da Gram, que depende de todas as distâncias, as distingue.\footnote{A vantagem do produto nas leituras espectrais pode ser mais bem estudada em trabalhos futuros, com mais bases de dados e outras comparações entre formas de composição.} Sem a transformação angular $T_a$, as leituras caem em quase todos os blocos nas imagens e, nas bases tabulares, nas leituras espectrais e na confusão ($p_{\mathrm{Holm}} \leq 0{,}037$). A contenção, por exemplo, cai de $0{,}712$ para $0{,}604$ em \texttt{b3} nas bases tabulares e de $0{,}331$ para $0{,}223$ nas imagens. Retirar o deslocamento por $\mathbf{J}$ quase não muda as leituras, com diferenças de no máximo $0{,}028$ nos dois sentidos, de modo que ele é uma salvaguarda numérica.
+Na Tabela \ref{tab:rt_forma}, o produto e a soma empatam nas leituras locais e se separam na contenção, em que o produto vence em todos os blocos nas bases tabulares ($p_{\mathrm{Holm}} \leq 0{,}008$) e de \texttt{b3} em diante nas imagens ($p_{\mathrm{Holm}} \leq 0{,}003$). A divisão é a esperada pela teoria: na vizinhança de um objeto, os termos cruzados do produto se anulam e as duas composições têm a mesma expansão local, enquanto o espectro da Gram, que depende de todas as distâncias, as distingue.\footnote{A vantagem do produto nas leituras espectrais pode ser mais bem estudada em trabalhos futuros, com mais bases de dados e outras comparações entre formas de composição.} Sem a transformação angular $T_a$, as leituras caem em quase todos os blocos nas imagens e, nas bases tabulares, nas leituras espectrais e na confusão ($p_{\mathrm{Holm}} \leq 0{,}037$). A contenção, por exemplo, cai de $0{,}712$ para $0{,}604$ em \texttt{b3} nas bases tabulares e de $0{,}331$ para $0{,}223$ nas imagens. Retirar o deslocamento por $\mathbf{J}$ quase não muda as leituras, com diferenças de no máximo $0{,}028$ nos dois sentidos, de modo que ele é uma salvaguarda numérica.
 
 \textit{A resposta a P2 é, portanto, que a composição acrescenta às fontes isoladas sobretudo na contenção em $V_r$, isto é, em fazer com que as direções principais do espaço do Fannar sejam as mesmas que separam as classes que o modelo prediz. Nessa leitura, a conjunta supera a melhor fonte em todos os blocos nas bases tabulares e nos blocos intermediários nas imagens, e o produto supera a soma. Nas imagens, a composição acrescenta também à recuperação da predição. Na previsão do acerto e em $\widehat{E}_{\mathrm{ratio}}$, ela não supera as ativações, com uma única exceção, em \texttt{b5} nas imagens. Das escolhas anteriores à composição, a decisiva é $T_a$.}
 
 \subsection{P3: A energia espectral descreve como o modelo representa cada amostra?}\label{subsec:rt_espectro}
-
-A Tabela \ref{tab:rt_espectro} compara as duas leituras espectrais ao piso, bloco a bloco. Como em P2, a contenção em $V_r$ mede se as direções principais do espaço do Fannar são as mesmas que separam as classes que o modelo prediz, e $\widehat{E}_{\mathrm{ratio}}$ mede se as amostras mal representadas por essas direções são as que o modelo erra. Nas duas suítes, os símbolos têm o mesmo sentido das Tabelas \ref{tab:rt_fontes} e \ref{tab:rt_forma}. No CIFAR-100 e no Pet, que são uma base cada, a tabela dá o número de sementes, de oito, em que a conjunta supera o piso.
 
 \begin{table}[pos=htbp]
 \centering
@@ -180,13 +176,13 @@ Pet & Contenção em $V_r$ & 8 & 8 & 8 & 8 & 8 & 8 & 8 \\
 \end{tabular*}
 \end{table}
 
-A contenção supera o piso em todos os blocos das duas suítes ($p_{\mathrm{Holm}} < 0{,}001$) e em todas as sementes do Pet, e, no CIFAR-100, em todas as sementes a partir de \texttt{b2}. Ela cresce com a profundidade, enquanto o piso permanece plano (Tabela \ref{tab:rt_leituras}), e é também a leitura em que a conjunta mais supera as fontes isoladas (Tabela \ref{tab:rt_fontes}). Já $\widehat{E}_{\mathrm{ratio}}$ depende do bloco. Nas bases tabulares, ele supera o piso a partir de \texttt{b1} ($p_{\mathrm{Holm}} \leq 0{,}003$) e empata no \texttt{stem} ($p_{\mathrm{Holm}} = 0{,}054$). Nas imagens, só o supera a partir de \texttt{b3} ($p_{\mathrm{Holm}} \leq 0{,}017$) e empata do \texttt{stem} a \texttt{b2} ($p_{\mathrm{Holm}} = 1$), e, no CIFAR-100 e no Pet, só o supera em todas as sementes a partir de \texttt{b5}.
+A contenção supera o piso (Tabela \ref{tab:rt_espectro}) em todos os blocos das duas suítes ($p_{\mathrm{Holm}} < 0{,}001$) e em todas as sementes do Pet, e, no CIFAR-100, em todas as sementes a partir de \texttt{b2}. Ela cresce com a profundidade, enquanto o piso permanece plano (Tabela \ref{tab:rt_leituras}), e é também a leitura em que a conjunta mais supera as fontes isoladas (Tabela \ref{tab:rt_fontes}). Já $\widehat{E}_{\mathrm{ratio}}$ depende do bloco. Nas bases tabulares, ele supera o piso a partir de \texttt{b1} ($p_{\mathrm{Holm}} \leq 0{,}003$) e empata no \texttt{stem} ($p_{\mathrm{Holm}} = 0{,}054$). Nas imagens, só o supera a partir de \texttt{b3} ($p_{\mathrm{Holm}} \leq 0{,}017$) e empata do \texttt{stem} a \texttt{b2} ($p_{\mathrm{Holm}} = 1$), e, no CIFAR-100 e no Pet, só o supera em todas as sementes a partir de \texttt{b5}.
 
 \textit{A resposta a P3 é, portanto, afirmativa para a contenção em todas as bases e em todos os blocos, com exceção dos dois primeiros blocos do CIFAR-100: as direções principais do espaço do Fannar são as que separam as decisões do modelo. Já $\widehat{E}_{\mathrm{ratio}}$ sinaliza as amostras que o modelo erra a partir de \texttt{b1} nas bases tabulares e apenas nos blocos intermediários e profundos nas imagens.}
 
 \subsection{P4: Que informação espacial oferecem o campo de energia e os conjuntos de nível?}\label{subsec:rt_espacial}
 
-A leitura espacial é feita no Pet, em 111 imagens de teste por semente, três por raça, com oito sementes. O campo de energia da conjunta concentra-se sobre o animal: a fração da energia dentro da máscara vai de $0{,}93$ a $0{,}95$ do \texttt{stem} a \texttt{b4}, contra $0{,}52$ do acaso, isto é, da fração da imagem ocupada pelo animal, $0{,}68$ do mapa que marca apenas o centro e $0{,}51$ a $0{,}54$ da mesma composição na rede não treinada. Em todos os blocos e em todas as sementes, ela supera a do Grad-CAM \citep{Selvaraju2017}, de $0{,}56$ a $0{,}80$, e a de cada fonte isolada. Das fontes, a de gradiente é a que mais se aproxima ($0{,}87$ a $0{,}88$ do \texttt{stem} a \texttt{b2}), e as de ativações e de parâmetros ativados ficam próximas do acaso até \texttt{b4} ($0{,}54$ a $0{,}62$). O ponto de energia máxima cai sobre o animal em 97\% a 99\% das imagens, mas o mapa central já alcança 95\%, de modo que essa leitura não distingue o campo do viés de centro das fotografias. A Figura \ref{fig:rt_campo_pet} mostra o campo e o Grad-CAM em \texttt{b3} para seis imagens, e a Figura \ref{fig:rt_campo_blocos} acompanha os dois mapas do \texttt{stem} a \texttt{b6}.
+A leitura espacial é feita no Pet, em 111 imagens de teste por semente, três por raça, com oito sementes. O campo de energia da conjunta concentra-se sobre o animal: a fração da energia dentro da máscara vai de $0{,}93$ a $0{,}95$ do \texttt{stem} a \texttt{b4}, contra $0{,}52$ do acaso, $0{,}68$ do mapa que marca apenas o centro e $0{,}51$ a $0{,}54$ da mesma composição na rede não treinada. Em todos os blocos e em todas as sementes, ela supera a do Grad-CAM \citep{Selvaraju2017}, de $0{,}56$ a $0{,}80$, e a de cada fonte isolada. Das fontes, a de gradiente é a que mais se aproxima ($0{,}87$ a $0{,}88$ do \texttt{stem} a \texttt{b2}), e as de ativações e de parâmetros ativados ficam próximas do acaso até \texttt{b4} ($0{,}54$ a $0{,}62$). O ponto de energia máxima cai sobre o animal em 97\% a 99\% das imagens, mas o mapa central já alcança 95\%, de modo que essa leitura não distingue o campo do viés de centro das fotografias (Figuras \ref{fig:rt_campo_pet} e \ref{fig:rt_campo_blocos}).
 
 \begin{figure*}[pos=htbp]
 \centering
@@ -202,17 +198,15 @@ A leitura espacial é feita no Pet, em 111 imagens de teste por semente, três p
 \label{fig:rt_campo_blocos}
 \end{figure*}
 
-A deleção indica que a energia aponta para o que a rede usa. Apagar primeiro as posições de menor energia preserva a margem da decisão por mais tempo do que apagar primeiro as de maior energia, com diferença entre as áreas de $0{,}59$ a $0{,}61$ do \texttt{stem} a \texttt{b3}, contra $0{,}48$ do mapa central e $0{,}08$ da rede não treinada, em todas as sementes. Nesses blocos, o campo também supera o Grad-CAM ($0{,}06$ a $0{,}51$), que, a partir de \texttt{b4}, o supera em todas as sementes ($0{,}70$ a $0{,}87$, contra $0{,}50$ a $0{,}55$). A fonte de gradiente isolada tem diferença maior que a da conjunta do \texttt{stem} a \texttt{b4} em todas as sementes ($0{,}62$ a $0{,}69$), embora concentre menos energia sobre o animal. O campo passa no teste de sanidade de \citet{Adebayo2018}: a correlação de Spearman entre o campo da rede treinada e o da rede com pesos aleatórios fica entre $-0{,}09$ e $0{,}03$ em todos os blocos, como a do Grad-CAM.
+A deleção indica que a energia aponta para o que a rede usa. Apagar primeiro as posições de menor energia preserva a margem da decisão por mais tempo do que apagar primeiro as de maior energia, com diferença entre as áreas de $0{,}59$ a $0{,}61$ do \texttt{stem} a \texttt{b3}, contra $0{,}48$ do mapa central e $0{,}08$ da rede não treinada, em todas as sementes. Nesses blocos, o campo também supera o Grad-CAM ($0{,}06$ a $0{,}51$), que, a partir de \texttt{b4}, o supera em todas as sementes ($0{,}70$ a $0{,}87$, contra $0{,}50$ a $0{,}55$). A fonte de gradiente isolada tem diferença maior que a da conjunta do \texttt{stem} a \texttt{b4} em todas as sementes ($0{,}62$ a $0{,}69$), embora concentre menos energia sobre o animal. O campo passa no teste de sanidade de \citet{Adebayo2018}: a correlação fica entre $-0{,}09$ e $0{,}03$ em todos os blocos, como a do Grad-CAM.
 
-Os conjuntos de nível reúnem regiões que a rede representa de forma semelhante. Tomada como referência a posição de maior energia, $s_0$, os seus vizinhos mais próximos na Gram espacial, $\mathcal{N}_k(s_0)$, caem sobre o animal em uma fração de $0{,}74$ no \texttt{stem} a $0{,}97$ em \texttt{b6}, contra $0{,}47$ a $0{,}52$ na rede não treinada e $0{,}52$ do acaso, e a posição mais distante de $s_0$ cai sobre o fundo em 72\% a 89\% das imagens. Apagar primeiro as posições mais próximas de $s_0$ reduz a margem mais do que apagar primeiro as mais distantes, com diferença entre as áreas de $0{,}23$ no \texttt{stem} a $0{,}67$ em \texttt{b5}, contra $0{,}10$ a $0{,}13$ na rede não treinada, em todas as sementes e blocos. A correlação entre a distância a $s_0$ na Gram e a distância na imagem cresce de $0{,}12$ no \texttt{stem} a $0{,}66$ em \texttt{b6} ($0{,}18$ a $0{,}33$ na rede não treinada) e é moderada nos blocos intermediários ($0{,}43$ e $0{,}46$ em \texttt{b3} e \texttt{b4}), de modo que os conjuntos de nível não se reduzem a vizinhanças espaciais.
+Os conjuntos de nível reúnem regiões que a rede representa de forma semelhante. Os vizinhos mais próximos de $s_0$, $\mathcal{N}_k(s_0)$, caem sobre o animal em uma fração de $0{,}74$ no \texttt{stem} a $0{,}97$ em \texttt{b6}, contra $0{,}47$ a $0{,}52$ na rede não treinada e $0{,}52$ do acaso, e a posição mais distante de $s_0$ cai sobre o fundo em 72\% a 89\% das imagens. Apagar primeiro as posições mais próximas de $s_0$ reduz a margem mais do que apagar primeiro as mais distantes, com diferença entre as áreas de $0{,}23$ no \texttt{stem} a $0{,}67$ em \texttt{b5}, contra $0{,}10$ a $0{,}13$ na rede não treinada, em todas as sementes e blocos. A correlação entre as distâncias a $s_0$ na geometria e na imagem cresce de $0{,}12$ no \texttt{stem} a $0{,}66$ em \texttt{b6} ($0{,}18$ a $0{,}33$ na rede não treinada) e é moderada nos blocos intermediários ($0{,}43$ e $0{,}46$ em \texttt{b3} e \texttt{b4}), de modo que os conjuntos de nível não se reduzem a vizinhanças espaciais.
 
 \textit{A resposta a P4 é, portanto, que o campo de energia localiza o objeto melhor do que o Grad-CAM e as fontes isoladas em todos os blocos, que a sua ordenação acompanha a evidência da decisão de forma diferente da do Grad-CAM, com vantagem do campo nos blocos rasos e do Grad-CAM nos profundos, e que os conjuntos de nível reúnem as regiões do objeto que sustentam a decisão.}
 
 \subsection{P5: Por que esta amostra foi classificada de forma diferente daquela, e o que precisaria mudar?}\label{subsec:rt_pares}
 
 P5 tem duas partes. A leitura de pares ordena os atributos de $i$ pela sua contribuição para a diferença entre as decisões de $i$ e de $j$, e a construção do contrafactual usa essa ordenação para alterar $i$ até que o modelo o classifique como $j$.
-
-\paragraph*{Leitura de pares.} A Tabela \ref{tab:rt_pares} compara o ranking do método a cada alternativa, bloco a bloco, com os símbolos das Tabelas \ref{tab:rt_fontes} e \ref{tab:rt_forma}. Nas bases tabulares, a medida é a área sob a curva de trocas, que mede o quão depressa a predição de $i$ passa à de $j$ quando os seus atributos são levados aos valores de $j$ na ordem do ranking. Um ranking melhor põe primeiro os atributos que explicam a diferença e tem área maior. No Pet, a unidade é a região, e a medida é a diferença de deleção da margem $m_{c_i,c_j}$ entre apagar primeiro as regiões de $i$ com correspondente em $j$ e apagar primeiro as sem correspondente. Uma diferença maior indica que o mapa aponta o que sustenta a decisão de $i$ contra a de $j$. Como o Pet é uma única base, a tabela dá nele o número de sementes, de oito, em que o método supera a referência.
 
 \begin{table}[pos=htbp]
 \centering
@@ -246,11 +240,9 @@ Pet & Rede não treinada (piso) & 8 & 8 & 8 & 8 & 8 & 8 & 8 \\
 \end{tabular*}
 \end{table}
 
-Nas bases tabulares, o método perde para a maior parte das alternativas no \texttt{stem} e em \texttt{b1}. A partir de \texttt{b2}, empata com o SHAP, nas duas formas, com o LIME contrastivo e com a diferença bruta ($p_{\mathrm{Holm}} \geq 0{,}072$), supera o piso, a ordem aleatória e o DiCE ($p_{\mathrm{Holm}} \leq 0{,}013$), e, a partir de \texttt{b3}, também a atribuição de primeira ordem e o LIME usual ($p_{\mathrm{Holm}} \leq 0{,}045$). Só os gradientes integrados, que são o teto do teste, o superam em todos os blocos ($p_{\mathrm{Holm}} < 0{,}001$). Nos dados sintéticos, só quatro de dezesseis atributos geram as classes, e um bom ranking deve pô-los nas quatro primeiras posições. A fração dos quatro primeiros atributos do método que são informativos cresce de $0{,}41$ no \texttt{stem} a $0{,}59$ em \texttt{b5}, entre a da atribuição de primeira ordem ($0{,}48$) e a dos gradientes integrados ($0{,}61$), contra $0{,}25$ do acaso. Com três sementes, essas frações são descritivas.
+\paragraph*{Leitura de pares.} Nas bases tabulares (Tabela \ref{tab:rt_pares}), o método perde para a maior parte das alternativas no \texttt{stem} e em \texttt{b1}. A partir de \texttt{b2}, empata com o SHAP, nas duas formas, com o LIME contrastivo e com a diferença bruta ($p_{\mathrm{Holm}} \geq 0{,}072$), supera o piso, a ordem aleatória e o DiCE ($p_{\mathrm{Holm}} \leq 0{,}013$), e, a partir de \texttt{b3}, também a atribuição de primeira ordem e o LIME usual ($p_{\mathrm{Holm}} \leq 0{,}045$). Só os gradientes integrados o superam em todos os blocos ($p_{\mathrm{Holm}} < 0{,}001$). Nos dados sintéticos, só quatro de dezesseis atributos geram as classes, e um bom ranking deve pô-los nas quatro primeiras posições. A fração dos quatro primeiros atributos do método que são informativos cresce de $0{,}41$ no \texttt{stem} a $0{,}59$ em \texttt{b5}, entre a da atribuição de primeira ordem ($0{,}48$) e a dos gradientes integrados ($0{,}61$), contra $0{,}25$ do acaso. Com três sementes, essas frações são descritivas.
 
 No Pet, o mapa supera o piso e a ordem aleatória em todas as sementes e blocos, e o Grad-CAM contrastivo do \texttt{stem} a \texttt{b2}, em ao menos sete das oito sementes. A partir de \texttt{b4}, o Grad-CAM contrastivo o supera em todas. O mapa, entretanto, não é específico do par: o mesmo mapa, calculado contra uma terceira imagem de outra raça, produz uma diferença igual ou maior na maioria das sementes em todos os blocos. Na instanciação adotada, a leitura de pares em imagens identifica, portanto, as regiões que sustentam a decisão de $i$, mas não as que a distinguem especificamente da decisão de $j$.\footnote{A especificidade da leitura de pares em imagens pode ser estudada em trabalhos futuros, com outras unidades de região e outras formas de emparelhar as posições das duas imagens.}
-
-\paragraph*{Construção do contrafactual.} A Tabela \ref{tab:rt_contrafactual} compara o Algoritmo \ref{alg:contrafactual}, aplicado em \texttt{b3}, a quatro variantes de si mesmo e ao DiCE, nas quatro medidas de um contrafactual. A validade mede se o contrafactual muda a predição para a classe de $j$, o número de atributos alterados mede a sua esparsidade, a distância $L_1$ a $x_i$ mede o quanto ele se afasta da amostra original, e a plausibilidade, a distância ao objeto de treino mais próximo predito na classe alvo, mede o quanto ele se parece com um dado real dessa classe. As variantes são a mesma construção sem a fonte de gradiente, um ranking calculado uma única vez, uma ordem aleatória e uma escolha guiada pela saída do modelo, que, à maneira do NICE, toma a cada passo o atributo que mais aumenta a margem da classe alvo, com o mesmo alvo $\bar{x}$.\footnote{Uma consulta ao DiCE que exceda 60 segundos conta como contrafactual não encontrado. Isso ocorreu em 161 dos 4500 pares, dos quais 155 no \texttt{dna} e no \texttt{first-order}.}
 
 \begin{table}[pos=htbp]
 \centering
@@ -270,7 +262,7 @@ Plausibilidade & $-$ ($0{,}035$) & $=$ ($0{,}45$) & $+$ ($0{,}041$) & $-$ ($0{,}
 \end{tabular*}
 \end{table}
 
-Recalcular a escolha a cada passo torna o contrafactual mais válido, mais esparso e mais próximo de $x_i$ do que o ranking fixo. Contra a variante guiada pela saída, o Algoritmo empata nas três primeiras medidas e é mais plausível, de modo que a geometria guia um contrafactual tão válido e tão esparso quanto o guiado pela saída sem consultá-la para escolher os atributos. Sem a fonte de gradiente, as três primeiras medidas não mudam e a plausibilidade melhora ligeiramente, de modo que, na instanciação adotada, a direção do contrafactual vem das ativações e dos parâmetros ativados. Contra o DiCE, o Algoritmo é igualmente válido, altera muito menos atributos e fica mais próximo de $x_i$, e o DiCE é mais plausível. A ordem aleatória também é mais plausível. As duas alteram muitos atributos e terminam, por isso, mais perto dos objetos de treino da classe alvo. A Figura \ref{fig:rt_contrafactual} ilustra essa diferença no MNIST, que não faz parte da suíte e entra aqui só porque nele um contrafactual se lê diretamente na imagem. O Algoritmo altera de 17 a 29 dos 784 pixels, em geral sobre os traços que distinguem as duas classes, como o laço que transforma o 7 em 9 e a barra que aproxima o 1 do 5, enquanto o DiCE altera mais de 440 pixels espalhados pela imagem. A troca é a mesma das quinze bases da suíte, em que o DiCE, por alterar quase todos os atributos, é mais plausível ($p_{\mathrm{Holm}} < 0{,}001$).
+\paragraph*{Construção do contrafactual.} Na Tabela \ref{tab:rt_contrafactual}, recalcular a escolha a cada passo torna o contrafactual mais válido, mais esparso e mais próximo de $x_i$ do que o ranking fixo. Contra a variante guiada pela saída, o Algoritmo empata nas três primeiras medidas e é mais plausível, de modo que a geometria guia um contrafactual tão válido e tão esparso quanto o guiado pela saída sem consultá-la para escolher os atributos. Sem a fonte de gradiente, as três primeiras medidas não mudam e a plausibilidade melhora ligeiramente, de modo que, na instanciação adotada, a direção do contrafactual vem das ativações e dos parâmetros ativados. Contra o DiCE, o Algoritmo é igualmente válido, altera muito menos atributos e fica mais próximo de $x_i$, e o DiCE é mais plausível.\footnote{A consulta ao DiCE excedeu 60 segundos em 161 dos 4500 pares, dos quais 155 no \texttt{dna} e no \texttt{first-order}.} A ordem aleatória também é mais plausível. As duas alteram muitos atributos e terminam, por isso, mais perto dos objetos de treino da classe alvo. A Figura \ref{fig:rt_contrafactual} ilustra essa diferença no MNIST, em que um contrafactual se lê diretamente na imagem. O Algoritmo altera de 17 a 29 dos 784 pixels, em geral sobre os traços que distinguem as duas classes, como o laço que transforma o 7 em 9 e a barra que aproxima o 1 do 5, enquanto o DiCE altera mais de 440 pixels espalhados pela imagem. A troca é a mesma das quinze bases da suíte, em que o DiCE, por alterar quase todos os atributos, é mais plausível ($p_{\mathrm{Holm}} < 0{,}001$).
 
 \begin{figure*}[pos=htbp]
 \centering
@@ -282,8 +274,6 @@ Recalcular a escolha a cada passo torna o contrafactual mais válido, mais espar
 \textit{A resposta a P5 é, portanto, que, nas bases tabulares, a geometria explica a diferença entre duas decisões tão bem quanto o SHAP e o LIME contrastivos a partir dos blocos intermediários, e constrói um contrafactual tão válido quanto o do DiCE e muito mais esparso, que altera poucos atributos de $i$ em vez de aproximá-lo de um dado típico da outra classe. O DiCE, em contrapartida, é mais plausível. Nas imagens, a leitura de pares aponta as regiões que sustentam a decisão de $i$, mas não as que a distinguem da de $j$.}
 
 \subsection{P6: Em que profundidade a decisão se forma?}\label{subsec:rt_datacao}
-
-P6 compara duas datações da decisão ao longo dos blocos. A datação pela geometria é a recuperação da predição por $k$-vizinhos de P1, isto é, o quanto os vizinhos de uma amostra no bloco já têm a predição final dela. A datação por intervenção é a estabilidade da predição quando se injeta ruído gaussiano na saída do bloco, isto é, o quanto a decisão já está fixada ali. A Tabela \ref{tab:rt_datacao} dá a correlação de Spearman entre as duas, ao longo dos blocos, em cada base. Como as duas tendem a crescer com a profundidade, parte da correlação bruta é tendência comum. A correlação sem tendência, calculada sobre as diferenças entre blocos consecutivos, mede se as duas sobem nos mesmos blocos.
 
 \begin{table}[pos=htbp]
 \centering
@@ -304,42 +294,13 @@ CIFAR-100 & $0{,}86$ & --- & 8 de 8 & --- & $-0{,}18$ & --- & 0 de 8 & --- \\
 \end{tabular*}
 \end{table}
 
-Nas bases tabulares, as duas datações concordam também sem a tendência comum ($p < 0{,}001$): a geometria muda nos mesmos blocos em que a decisão se fixa. Nas imagens, a correlação bruta é alta ($p < 0{,}001$), mas a sem tendência não difere de zero ($p = 0{,}20$), e, no CIFAR-100, é negativa em todas as sementes. Nas imagens, a concordância se deve, portanto, à tendência comum de crescerem com a profundidade, e a geometria não acompanha, bloco a bloco, os ganhos de estabilidade sob intervenção.\footnote{A diferença entre as duas suítes pode ser investigada em trabalhos futuros, com outras formas de intervenção e outras arquiteturas.}
+Nas bases tabulares, as duas datações concordam também sem a tendência comum (Tabela \ref{tab:rt_datacao}, $p < 0{,}001$): a geometria muda nos mesmos blocos em que a decisão se fixa. Nas imagens, a correlação bruta é alta ($p < 0{,}001$), mas a sem tendência não difere de zero ($p = 0{,}20$), e, no CIFAR-100, é negativa em todas as sementes. Nas imagens, a concordância se deve, portanto, à tendência comum de crescerem com a profundidade, e a geometria não acompanha, bloco a bloco, os ganhos de estabilidade sob intervenção.\footnote{A diferença entre as duas suítes pode ser investigada em trabalhos futuros, com outras formas de intervenção e outras arquiteturas.}
 
 \textit{A resposta a P6 é, portanto, afirmativa nas bases tabulares, em que a geometria indica em que blocos a decisão se forma, e restrita à tendência nas imagens, em que a geometria indica que a decisão se forma ao longo da profundidade, mas não em que bloco.}
 
-\subsection{P7: As distâncias refletem uma organização semântica que o modelo nunca viu?}\label{subsec:rt_semantica}
-
-P7 usa duas organizações das classes que não entram no treinamento. No CIFAR-100, as cem classes se agrupam em vinte superclasses, e a leitura é a área sob a curva com que a proximidade média entre duas classes na geometria separa os pares da mesma superclasse dos demais. Na AWA, cada classe é descrita por 85 atributos semânticos, e a leitura é a correlação de Spearman entre a proximidade das classes na geometria e a similaridade desses atributos. A Tabela \ref{tab:rt_semantica} dá, bloco a bloco, o número de sementes em que a geometria supera o piso, as ativações isoladas e a mesma leitura calculada sobre a confusão suave do modelo. Esta última é a referência decisiva: ela mede o que o próprio comportamento do modelo já expressa sobre as classes.
-
-\begin{table}[pos=htbp]
-\centering
-\caption{Organização semântica das classes: número de sementes em que a geometria da Gram conjunta supera cada referência, de oito no CIFAR-100 (superclasses) e de três na AWA (atributos semânticos).}
-\label{tab:rt_semantica}
-\small
-\renewcommand{\arraystretch}{1.2}
-\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}} l l ccccccc}
-\toprule
-Base & Referência & \texttt{stem} & \texttt{b1} & \texttt{b2} & \texttt{b3} & \texttt{b4} & \texttt{b5} & \texttt{b6} \\
-\midrule
-CIFAR-100 & Rede não treinada (piso) & 1 & 7 & 8 & 8 & 8 & 8 & 8 \\
- & Só ativações & 8 & 8 & 8 & 2 & 1 & 0 & 0 \\
- & Confusão suave & 0 & 0 & 0 & 0 & 0 & 0 & 0 \\
-\midrule
-AWA & Rede não treinada (piso) & 0 & 1 & 1 & 3 & 3 & 2 & 1 \\
- & Só ativações & 0 & 3 & 3 & 2 & 1 & 0 & 0 \\
- & Confusão suave & 0 & 0 & 0 & 0 & 0 & 0 & 0 \\
-\bottomrule
-\end{tabular*}
-\end{table}
-
-No CIFAR-100, a geometria separa os pares da mesma superclasse acima do piso a partir de \texttt{b1}, em ao menos sete das oito sementes, com área sob a curva de $0{,}630$ no \texttt{stem} a $0{,}826$ em \texttt{b5}. Na AWA, ela supera o piso em todas as sementes só em \texttt{b3} e \texttt{b4}, com correlação de até $0{,}425$. Nas duas bases, a composição supera as ativações isoladas em todas as sementes em \texttt{b1} e \texttt{b2}, e as ativações a superam em todas em \texttt{b5} e \texttt{b6}. Em nenhum bloco e em nenhuma semente, porém, a geometria supera a confusão suave: a organização semântica que ela reflete já está no comportamento do modelo.
-
-\textit{A resposta a P7 é, portanto, que a geometria reflete uma organização semântica que o modelo nunca viu acima do piso nos blocos intermediários e profundos, mas não além do que a confusão do próprio modelo já expressa. A organização semântica que a geometria reflete aparece também, e com mais força, na confusão do modelo.}
-
 \subsection{Estudo de caso: árvores de decisão e florestas aleatórias}\label{subsec:rt_arvores}
 
-O estudo de caso aplica o método às árvores e às florestas apenas pela troca das fontes (Subseção \ref{subsec:estudos_caso}), nas quinze bases da suíte tabular e no HELOC, com três sementes por base. Os blocos passam a ser as profundidades $\ell_1$ a $\ell_7$, e as fontes são o caminho, a folga e as classes do nó. A Tabela \ref{tab:rt_arvores_p1} reúne as leituras de comportamento (P1) e a comparação com as fontes isoladas (P2), profundidade a profundidade, com os símbolos das Tabelas \ref{tab:rt_fontes} e \ref{tab:rt_forma}. A Tabela \ref{tab:rt_arvores} reúne as comparações de P5 e as põe ao lado das do MLP.
+O estudo de caso aplica o método às árvores e às florestas apenas pela troca das fontes (Subseção \ref{subsec:estudos_caso}), nas quinze bases da suíte tabular e no HELOC, com três sementes por base. Os blocos passam a ser as profundidades $\ell_1$ a $\ell_7$, e as fontes são o caminho, a folga e as classes do nó. A Tabela \ref{tab:rt_arvores_p1} reúne as leituras de comportamento (P1) e a comparação com as fontes isoladas (P2), profundidade a profundidade. A Tabela \ref{tab:rt_arvores} reúne as comparações de P5 e as põe ao lado das do MLP.
 
 \begin{table}[pos=htbp]
 \centering
@@ -420,7 +381,7 @@ Excesso sobre o mínimo & $=$ ($0{,}062$) & $=$ ($0{,}16$) & --- \\
 \end{tabular*}
 \end{table}
 
-Na atribuição contrastiva, o método fica abaixo do teto nos três modelos (Tabela \ref{tab:rt_arvores}). Nas árvores, o teto é o SHAP contrastivo, calculado de forma exata sobre a estrutura do modelo, e a distância a ele cai de $0{,}28$ na árvore para $0{,}10$ na floresta, em que o método alcança $89\%$ da área do teto, contra $71\%$ na árvore. Contra as demais alternativas, a floresta se parece com o MLP. Nos dois, o método empata com o SHAP usual e com o LIME contrastivo ($p_{\mathrm{Holm}} \geq 0{,}075$) e supera o LIME usual, o DiCE, a ordem aleatória e o piso ($p_{\mathrm{Holm}} \leq 0{,}032$). Os dois só se separam na diferença bruta, que o método supera na floresta ($p_{\mathrm{Holm}} = 0{,}018$) e com a qual empata no MLP. Na árvore, ele perde para o SHAP usual ($p_{\mathrm{Holm}} < 0{,}001$), empata com o LIME, o DiCE e a diferença bruta ($p_{\mathrm{Holm}} \geq 0{,}074$) e só supera a ordem aleatória e o piso.
+Na atribuição contrastiva, o método fica abaixo do teto nos três modelos (Tabela \ref{tab:rt_arvores}). Nas árvores, a distância ao teto cai de $0{,}28$ na árvore para $0{,}10$ na floresta, em que o método alcança $89\%$ da área do teto, contra $71\%$ na árvore. Contra as demais alternativas, a floresta se parece com o MLP. Nos dois, o método empata com o SHAP usual e com o LIME contrastivo ($p_{\mathrm{Holm}} \geq 0{,}075$) e supera o LIME usual, o DiCE, a ordem aleatória e o piso ($p_{\mathrm{Holm}} \leq 0{,}032$). Os dois só se separam na diferença bruta, que o método supera na floresta ($p_{\mathrm{Holm}} = 0{,}018$) e com a qual empata no MLP. Na árvore, ele perde para o SHAP usual ($p_{\mathrm{Holm}} < 0{,}001$), empata com o LIME, o DiCE e a diferença bruta ($p_{\mathrm{Holm}} \geq 0{,}074$) e só supera a ordem aleatória e o piso.
 
 Na árvore, o atributo do nó em que os caminhos de $i$ e de $j$ se separam ocupa em média a posição $4{,}4$ no ranking do método e $3{,}5$ no do SHAP contrastivo, diferença não significativa ($p_{\mathrm{Holm}} = 0{,}67$), e o método o põe antes do SHAP usual, do LIME, do DiCE e da diferença bruta ($p_{\mathrm{Holm}} \leq 0{,}005$). Como a fonte do caminho codifica o nó de separação, essa leitura é em parte tautológica com ela: sem o caminho, a posição média passa a $10{,}0$ ($p_{\mathrm{Holm}} < 0{,}001$), enquanto a área de trocas não muda ($p_{\mathrm{Holm}} = 0{,}083$).
 
@@ -428,34 +389,34 @@ No HELOC, a mesma referência reconstrói as regras da árvore pela geometria (T
 
 \begin{table}[pos=htbp]
 \centering
-\caption{Regras da árvore do HELOC (semente 0, 96 folhas, acerto de $0{,}705$) recuperadas pela geometria. Para cada nó em que algum dos 150 pares se separa, a regra recuperada é o atributo que o método põe em primeiro lugar e o intervalo em que o limiar precisa estar para separar os pares em que ele acerta. Em negrito, os nós em que o método acerta todos os pares.}
+\caption{Regras da árvore do HELOC (semente 0, 96 folhas, acerto de $0{,}705$) recuperadas pela geometria. Para cada nó em que algum dos 150 pares se separa, a regra recuperada é o atributo que o método põe em primeiro lugar e o intervalo em que o corte precisa estar para separar os pares em que ele acerta. Em negrito, os nós em que o método acerta todos os pares.}
 \label{tab:rt_regras}
-\footnotesize
-\setlength{\tabcolsep}{4pt}
-\begin{tabular}{rlrlrr}
-\hline
+\small
+\renewcommand{\arraystretch}{1.2}
+\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}} c l c c c c}
+\toprule
 Nó & Atributo & Regra da árvore & Regra recuperada & Pares & Acertados \\
-\hline
-1 & Escore de risco externo & $\leq 70,5$ & corte entre 70 e 71 & 78 & \textbf{78} \\
-2 & Escore de risco externo & $\leq 63,5$ & corte entre 63 e 64 & 41 & 38 \\
-3 & Contas em dia & $\leq 16,5$ & corte entre 15 e 20 & 3 & \textbf{3} \\
-4 & Uso do crédito rotativo (\%) & $\leq 59,5$ & corte entre 51 e 64 & 3 & \textbf{3} \\
-5 & Meses desde a última consulta & $\leq 24,5$ & corte entre 5 e 25 & 2 & \textbf{2} \\
-6 & Meses desde a última consulta & $\leq 7,5$ & corte entre 1 e 8 & 2 & \textbf{2} \\
-7 & Uso do crédito rotativo (\%) & $\leq 14,5$ & corte entre 13 e 31 & 1 & \textbf{1} \\
-8 & Escore de risco externo & $\leq 78,5$ & corte entre 76 e 80 & 7 & \textbf{7} \\
-9 & Contas em dia & $\leq 15,5$ & corte entre 14 e 16 & 3 & \textbf{3} \\
-10 & Consultas em 6 meses & $\leq 0,5$ & corte entre 0 e 1 & 1 & \textbf{1} \\
-11 & Escore de risco externo & $\leq 74,5$ & corte entre 73 e 75 & 5 & \textbf{5} \\
-12 & Contas rotativas com saldo & $\leq 3,5$ & --- & 1 & 0 \\
-13 & Meses desde a conta mais antiga & $\leq 134,5$ & corte entre 130 e 138 & 2 & \textbf{2} \\
-14 & Contas em dia & $\leq 13,5$ & corte entre 12 e 15 & 1 & \textbf{1} \\
-\hline
-\multicolumn{4}{l}{Total} & 150 & 146 \\
-\hline
-\end{tabular}
+\midrule
+1 & Escore de risco externo & $\leq 70{,}5$ & entre 70 e 71 & 78 & \textbf{78} \\
+2 & Escore de risco externo & $\leq 63{,}5$ & entre 63 e 64 & 41 & 38 \\
+3 & Contas em dia & $\leq 16{,}5$ & entre 15 e 20 & 3 & \textbf{3} \\
+4 & Uso do crédito rotativo (\%) & $\leq 59{,}5$ & entre 51 e 64 & 3 & \textbf{3} \\
+5 & Meses desde a última consulta & $\leq 24{,}5$ & entre 5 e 25 & 2 & \textbf{2} \\
+6 & Meses desde a última consulta & $\leq 7{,}5$ & entre 1 e 8 & 2 & \textbf{2} \\
+7 & Uso do crédito rotativo (\%) & $\leq 14{,}5$ & entre 13 e 31 & 1 & \textbf{1} \\
+8 & Escore de risco externo & $\leq 78{,}5$ & entre 76 e 80 & 7 & \textbf{7} \\
+9 & Contas em dia & $\leq 15{,}5$ & entre 14 e 16 & 3 & \textbf{3} \\
+10 & Consultas em 6 meses & $\leq 0{,}5$ & entre 0 e 1 & 1 & \textbf{1} \\
+11 & Escore de risco externo & $\leq 74{,}5$ & entre 73 e 75 & 5 & \textbf{5} \\
+12 & Contas rotativas com saldo & $\leq 3{,}5$ & --- & 1 & 0 \\
+13 & Meses desde a conta mais antiga & $\leq 134{,}5$ & entre 130 e 138 & 2 & \textbf{2} \\
+14 & Contas em dia & $\leq 13{,}5$ & entre 12 e 15 & 1 & \textbf{1} \\
+\midrule
+Total & & & & 150 & 146 \\
+\bottomrule
+\end{tabular*}
 \end{table}
 
-Na construção do contrafactual, o \textit{Feature Tweaking}, que percorre a estrutura do próprio modelo, produz contrafactuais mais esparsos e mais próximos de $x_i$ que o Algoritmo \ref{alg:contrafactual} nos dois modelos, com mediana de $3{,}5$ atributos alterados a menos na árvore e de $2{,}3$ na floresta ($p_{\mathrm{Holm}} < 0{,}001$), e mais válidos na árvore ($p_{\mathrm{Holm}} < 0{,}001$). Na floresta, a validade empata ($p_{\mathrm{Holm}} = 0{,}88$), e nos dois modelos a plausibilidade também ($p_{\mathrm{Holm}} = 0{,}99$). Contra o DiCE, que não usa a estrutura do modelo, a troca é a mesma do MLP. O Algoritmo altera em mediana $23$ atributos a menos nos dois modelos e fica mais próximo de $x_i$ ($p_{\mathrm{Holm}} < 0{,}001$), e o DiCE é mais plausível ($p_{\mathrm{Holm}} < 0{,}001$). A diferença está na validade, em que o DiCE supera o Algoritmo nas árvores ($p_{\mathrm{Holm}} = 0{,}010$) e empata com ele no MLP ($p_{\mathrm{Holm}} = 0{,}28$). Nas seis bases em que o contrafactual mínimo exato é calculável, o excesso de atributos alterados sobre ele não difere entre os métodos ($p_{\mathrm{Holm}} \geq 0{,}062$). No HELOC, com os quatro atributos imutáveis congelados, a validade é baixa em todos os métodos, de $0{,}08$ a $0{,}74$ entre sementes e modelos, base em que o atributo imutável da estimativa externa de risco é o da raiz da árvore e de quatro dos seus 14 nós de separação (Tabela \ref{tab:rt_regras}).
+Na construção do contrafactual, o \textit{Feature Tweaking}, que percorre a estrutura do próprio modelo, produz contrafactuais mais esparsos e mais próximos de $x_i$ que o Algoritmo \ref{alg:contrafactual} nos dois modelos, com mediana de $3{,}5$ atributos alterados a menos na árvore e de $2{,}3$ na floresta ($p_{\mathrm{Holm}} < 0{,}001$), e mais válidos na árvore ($p_{\mathrm{Holm}} < 0{,}001$). Na floresta, a validade empata ($p_{\mathrm{Holm}} = 0{,}88$), e nos dois modelos a plausibilidade também ($p_{\mathrm{Holm}} = 0{,}99$). Contra o DiCE, que não usa a estrutura do modelo, a troca é a mesma do MLP. O Algoritmo altera em mediana $23$ atributos a menos nos dois modelos e fica mais próximo de $x_i$ ($p_{\mathrm{Holm}} < 0{,}001$), e o DiCE é mais plausível ($p_{\mathrm{Holm}} < 0{,}001$). A diferença está na validade, em que o DiCE supera o Algoritmo nas árvores ($p_{\mathrm{Holm}} = 0{,}010$) e empata com ele no MLP ($p_{\mathrm{Holm}} = 0{,}28$). O excesso de atributos alterados sobre o contrafactual mínimo não difere entre os métodos ($p_{\mathrm{Holm}} \geq 0{,}062$). No HELOC, com os quatro atributos imutáveis congelados, a validade é baixa em todos os métodos, de $0{,}08$ a $0{,}74$ entre sementes e modelos, base em que o atributo imutável da estimativa externa de risco é o da raiz da árvore e de quatro dos seus 14 nós de separação (Tabela \ref{tab:rt_regras}).
 
 \textit{A resposta do estudo de caso é, portanto, que o método se aplica a modelos sem ativações contínuas nem gradiente pela simples troca das fontes. Nas árvores e nas florestas, a geometria reflete a decisão, o erro e a confusão acima do piso em todas as profundidades, e a sua datação concorda com a do truncamento. A composição, porém, não supera a distribuição de classes do nó, que concentra a informação sobre a decisão desses modelos. Na leitura de pares, o método fica abaixo do SHAP contrastivo exato, mais perto dele na floresta, onde se comporta como no MLP, e reconstrói as regras da árvore no HELOC. Na construção do contrafactual, ele perde em esparsidade para o Feature Tweaking, que usa a estrutura do modelo, e repete contra o DiCE a troca do MLP: é mais esparso e mais próximo de $x_i$, e o DiCE é mais plausível e, nas árvores, mais válido.}

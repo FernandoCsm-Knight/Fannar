@@ -18,22 +18,24 @@ Além desses trabalhos, o método se relaciona a cinco famílias técnicas. (i) 
 \centering
 \caption{Posicionamento do método frente a famílias de técnicas de interpretabilidade. As colunas são características gerais de cada família, e não propriedades de todos os seus membros.}
 \label{tab:comparacao}
-\footnotesize
-\begin{tabular}{p{3.2cm}p{3.4cm}p{2.0cm}p{1.8cm}p{1.9cm}}
-\hline
+\small
+\renewcommand{\arraystretch}{1.2}
+\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}} l >{\raggedright\arraybackslash}p{0.24\textwidth} l l l}
+\toprule
 Família & Insumo principal & Escopo & Contrastiva & Usa geometria \\
-\hline
+\midrule
 SHAP, LIME & entradas e saídas & local & em formas específicas & não \\
 Gradientes integrados & gradientes & local & não & não \\
 TCAV & ativações e gradientes & conceito (global) & não & parcial \\
 Influência, protótipos & treino e gradientes ou ativações & local & não & parcial \\
 DiCE, NICE & entradas e saídas & local & sim & não \\
 RSA, CKA, SVCCA & ativações & comparação global & não & sim \\
-\textbf{Fannar} & várias fontes do modelo (ativações, gradientes, parâmetros ou caminho) & local, par e global & sim (pares) & sim \\
-\hline
-\end{tabular}
+\midrule
+\textbf{Fannar} & várias fontes do modelo & local, par e global & sim (pares) & sim \\
+\bottomrule
+\end{tabular*}
 \end{table}
 
-Os trabalhos revisados revelam três lacunas. Do ponto de vista conceitual, o campo carece de clareza sobre o tipo de explicação que cada método produz, e essa distinção tem consequências diretas para a confiança e a responsabilização \citep{Graff2025, Erasmus2021}. Do ponto de vista avaliativo, as métricas existentes capturam dimensões distintas e por vezes incompatíveis da qualidade explicativa, sem um arcabouço unificador \citep{Pawlicki2024, Nauta2023, Zhou2021}. Do ponto de vista técnico, o Re3, o RELAX e a análise espectral de \cite{Mae2026} mostram que a estrutura geométrica e espectral dos modelos contém informação explicativa, mas cada um opera sobre uma única fonte e uma construção específica, sem um arcabouço que garanta, para qualquer combinação de fontes, um espaço de representação com geometria e espectro bem definidos.
+Os trabalhos revisados revelam três lacunas. Do ponto de vista conceitual, o campo carece de clareza sobre o tipo de explicação que cada método produz, e essa distinção tem consequências diretas para a confiança e a responsabilização \citep{Graff2025, Erasmus2021}. Do ponto de vista avaliativo, as métricas existentes capturam dimensões distintas e por vezes incompatíveis da qualidade explicativa, sem um arcabouço unificador \citep{Pawlicki2024, Nauta2023, Zhou2021}. Do ponto de vista técnico, o Re3, o RELAX e a análise espectral de \cite{Mae2026} mostram que a estrutura geométrica e espectral dos modelos contém informação explicativa, mas cada um opera sobre uma única fonte e uma construção específica, sem um método que garanta, para qualquer combinação de fontes, um espaço de representação com geometria e espectro bem definidos.
 
 O presente trabalho responde a cada uma delas. À lacuna técnica, com o tensor de similaridade e o pipeline núcleo-transformação, que compõem fontes heterogêneas de um mesmo modelo em um único espaço de representação cuja boa definição, mas não a utilidade interpretativa, é garantida por resultados clássicos de RKHS, quaisquer que sejam as fontes e os \textit{kernels} (Seção \ref{sec:tensor_rkhs}). À lacuna avaliativa, com um protocolo em que cada leitura é formulada como uma pergunta sobre o comportamento do modelo e respondida contra uma referência externa à geometria e uma referência de nulidade (Subseção \ref{subsec:perguntas}). À lacuna conceitual, declarando o tipo de explicação de cada leitura: as leituras de vizinhança, de erro e de confusão descrevem o comportamento do modelo, e a leitura de pares e a datação, validadas por intervenção sobre a entrada ou sobre os estados internos, aproximam-se da explicação causal-intervencionista e contrafactual (Seção \ref{sec:referencial}).

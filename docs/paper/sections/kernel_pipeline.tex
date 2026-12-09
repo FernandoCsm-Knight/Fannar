@@ -30,15 +30,15 @@ Uma aplicação $T: \mathbb{S}_+^n \to \mathbb{S}_+^n$ é dita uma \emph{transfo
 \begin{equation}\label{eq:T_permutation}
     T(P\widetilde{\mathbf{G}}P^\top) = P\,T(\widetilde{\mathbf{G}})\,P^\top
 \end{equation}
-para toda matriz de permutação $P$ e toda $\widetilde{\mathbf{G}}\in\mathbb{S}_+^n$. A classe dessas transformações é denotada por $\mathcal{T}_n$. Uma transformação admissível é dita \emph{normalizadora por traço} quando $\operatorname{tr}(T(\widetilde{\mathbf{G}})) = 1$ para toda matriz não nula do seu domínio de validade, e \emph{idempotente} quando $T\circ T = T$.
+para toda matriz de permutação $P$ e toda $\widetilde{\mathbf{G}}\in\mathbb{S}_+^n$. A classe dessas transformações é denotada por $\mathcal{T}_n$.
 \end{definition}
 
 \begin{remark}[Significado da admissibilidade]
 \label{rem:T_axioms}
-A condição $T: \mathbb{S}_+^n \to \mathbb{S}_+^n$ garante que $\mathbf{G}$ continue sendo uma matriz de Gram (Equação \eqref{eq:empirical_feature_realization}). A equivariância \eqref{eq:T_permutation} garante que o resultado não dependa da ordem atribuída aos objetos, cuja numeração não tem, por si só, significado geométrico. A normalização e a idempotência não fazem parte da admissibilidade básica e apenas selecionam subclasses com comportamentos algébricos adicionais.
+A condição $T: \mathbb{S}_+^n \to \mathbb{S}_+^n$ garante que $\mathbf{G}$ continue sendo uma matriz de Gram (Equação \eqref{eq:empirical_feature_realization}). A equivariância \eqref{eq:T_permutation} garante que o resultado não dependa da ordem atribuída aos objetos, cuja numeração não tem, por si só, significado geométrico.
 \end{remark}
 
-A classe $\mathcal{T}_n$ é fechada por composição e contém as transformações clássicas da Subseção \ref{subsec:gram_transforms}, isto é, a centragem $T_c$, a normalização por traço $T_{\mathrm{tr}}$, a normalização angular $T_a$ e as transformações espectrais da Equação \eqref{eq:spectral_transformation}. As leituras das subseções seguintes dependem apenas de $\mathbf{G}\in\mathbb{S}_+^n$ e não exigem uma escolha particular de $T$, mas o seu conteúdo interpretativo é condicionado pelas propriedades que a transformação adotada preserva ou descarta. Essas propriedades, como as invariâncias da Tabela \ref{tab:T_catalog}, não decorrem da admissibilidade e devem ser verificadas para cada transformação.
+A classe $\mathcal{T}_n$ é fechada por composição e contém as transformações clássicas da Subseção \ref{subsec:gram_transforms}, isto é, a centragem $T_c$, a normalização por traço $T_{\mathrm{tr}}$ e a normalização angular $T_a$. As leituras das subseções seguintes dependem apenas de $\mathbf{G}\in\mathbb{S}_+^n$ e não exigem uma escolha particular de $T$, mas o seu conteúdo interpretativo é condicionado pelas propriedades que a transformação adotada preserva ou descarta. Essas propriedades não decorrem da admissibilidade e devem ser verificadas para cada transformação.
 
 Pela Proposição \ref{prop:invariancia_distancias}, $T_c$ e $T_{\mathrm{tr}}$ aplicadas à matriz conjunta não alteram as leituras que dependem apenas da ordem das distâncias, como vizinhanças, margens e contrafactuais, e afetam somente o espectro e, portanto, as leituras de energia da Subseção \ref{subsec:spectral}. Nessas leituras, a geometria só é alterada pelas transformações aplicadas a cada fonte \emph{antes} da composição.
 
