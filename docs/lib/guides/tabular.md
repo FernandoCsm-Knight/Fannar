@@ -16,7 +16,13 @@ report = interp.evaluate()
 interp.explain_errors().top(5)                # features named after df_test.columns
 interp.explain_pair(0).top(5)
 interp.swap_test(30)
+interp.energy_difference(0, 1, layer="block1")  # squared distance between the two representations
 ```
+
+`energy_difference(i, j)` returns the squared norm of the difference between two row
+representations under the configured component kernels. It uses the same component transforms as
+the interpreter and skips the final transform to preserve the magnitude. Use `explain_pair(i, j)`
+for per-feature scores.
 
 What changes compared with `fa.Interpreter`:
 

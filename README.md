@@ -151,17 +151,29 @@ fa.tree.TreeInterpreter(tree, df_test, y_test, X_train=df_train)     # scikit-le
 
 ## Examples
 
-They all run offline in seconds, on datasets that ship with scikit-learn or on synthetic data
-(`pip install "fannar[all]"`, then `python examples/<script>.py`):
+Install the examples' dependencies with `pip install -e ".[all]"` from the checkout, then run
+`python examples/<script>.py`. The MNIST example also needs `torchvision` and downloads the
+dataset on its first run.
 
 | script | module | what it shows |
 |---|---|---|
 | [`quickstart_digits.py`](examples/quickstart_digits.py) | `fannar.tabular` | the full tour: report, plots, pairs, swap test |
 | [`tabular_wine.py`](examples/tabular_wine.py) | `fannar.tabular` | `DataFrame` and categorical labels, pairs and errors |
 | [`tree_wine.py`](examples/tree_wine.py) | `fannar.tree` | depths as layers, text labels, a tree as the floor |
-| [`image_digits_cnn.py`](examples/image_digits_cnn.py) | `fannar.image` | `DataLoader` input, energy map of one image |
+| [`counterfactual_tree.py`](examples/counterfactual_tree.py) | `fannar.tree` | a sequential counterfactual with one immutable feature |
+| [`image_mnist_cnn.py`](examples/image_mnist_cnn.py) | `fannar.image` | CNN on MNIST, energy maps and cross-subspace comparison of two digits |
 | [`text_keywords.py`](examples/text_keywords.py) | `fannar.text` | `wrap_hf`, automatic layers, energy per token in each block |
 | [`custom_gram.py`](examples/custom_gram.py) | `fannar` | your own sources, kernels and Gram matrices, no model |
+
+## Sequential counterfactuals
+
+`interp.counterfactual(i, target=class_id, k=5, mutable=[0, 2])` searches for a version of row
+`i` classified as `class_id` while allowing only features 0 and 2 to change. It uses the geometry
+of the selected layer to recompute feature gains after each full move. Each selected feature
+is tested at four fractions of the move toward the mean of the target class's nearest neighbors.
+Check `result.valid` before using `result.candidate`. The
+[guide](docs/lib/guides/explanations.md#generating-a-counterfactual) explains the class encoding
+and failure cases.
 
 ## Your own Gram matrix
 

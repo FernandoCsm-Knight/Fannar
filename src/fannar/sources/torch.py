@@ -238,6 +238,7 @@ class TorchSources:
             shape.setdefault("s", _tensor_output(out).shape)
 
         h = self.layers[layer].register_forward_hook(grab)
+        was_training = self.model.training
         try:
             with torch.no_grad():
                 self.model.eval()
@@ -246,6 +247,7 @@ class TorchSources:
                 self.model(xb)
         finally:
             h.remove()
+            self.model.train(was_training)
         s = shape["s"]
         if len(s) == 4:
             return tuple(min(max_side, v) if max_side else v for v in s[2:])

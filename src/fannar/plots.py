@@ -205,7 +205,7 @@ def plot_errors(expl, k: int | None = None, layer: str | None = None, rows: str 
             mat[r], arrows[r] = expl.mean_shares(layer, m)[cols], expl.direction(layer, m)[cols]
 
     nr, nc = len(masks), len(cols)
-    fig = plt.figure(figsize=(max(7.5, 0.8 * nc + 4.2), 2.6 + 0.48 * nr))
+    fig = plt.figure(figsize=(max(7.5, 0.8 * nc + 4.2), 2.6 + 0.48 * nr), layout="constrained")
     gs = fig.add_gridspec(2, 2, height_ratios=[1.7, max(0.48 * nr, 1.2)], width_ratios=[0.8 * nc, 2.6],
                           hspace=0.08, wspace=0.05)
     ax_top, ax_note = fig.add_subplot(gs[0, 0]), fig.add_subplot(gs[0, 1])
@@ -271,17 +271,85 @@ def plot_errors(expl, k: int | None = None, layer: str | None = None, rows: str 
     return fig
 
 
-def plot_energy_map(energy: np.ndarray, image=None):
-    """Retained-energy map of one input, optionally over the image (``(H, W[, 3])`` in [0, 1])."""
+def plot_energy_map(energy: np.ndarray, image=None, *, orthogonal: np.ndarray | None = None):
+    """Plot a retained field and optionally its orthogonal field alongside the original image."""
+    fields = {"Retained": [energy]}
+    if orthogonal is not None:
+        fields["Orthogonal"] = [orthogonal]
+    return _plot_energy_grid(fields, [image])
+
+
+def _energy_norm(peak):
+    """Keep zero on a scale that becomes logarithmic above 1% of the reference peak."""
+    from matplotlib.colors import SymLogNorm
+
+    upper = peak if peak > 0 else 1.0
+    return SymLogNorm(linthresh=upper / 100 or upper, base=10, vmin=0, vmax=upper)
+
+
+def _energy_colorbar(fig, norm, axes):
+    """Label the shared energy scale in the original units of the plotted values."""
+    from matplotlib.cm import ScalarMappable
+
+    peak = norm.vmax
+    bar = fig.colorbar(ScalarMappable(norm=norm, cmap="Blues"), ax=axes,
+                       shrink=0.85, aspect=18, pad=0.025,
+                       ticks=[0, norm.linthresh, peak / 10, peak], format="%.2g")
+    bar.minorticks_off()
+    bar.ax.tick_params(labelsize=8)
+
+
+def _plot_energy_grid(fields, images, labels=None, title=None):
+    """Draw one column per input and one row per field, sharing the color scale within each row."""
     plt = _plt()
-    fig, ax = plt.subplots(figsize=(3.2, 3.2))
-    if image is not None:
-        img = np.asarray(image)
-        ax.imshow(img, extent=(0, 1, 0, 1))
-        ax.imshow(energy, cmap="Blues", alpha=0.6, extent=(0, 1, 0, 1), interpolation="bilinear")
-    else:
-        ax.imshow(energy, cmap="Blues", interpolation="nearest")
-    ax.set_xticks([]); ax.set_yticks([])
-    ax.set_title("retained spectral energy", fontsize=9)
-    fig.tight_layout()
+    images = [None if img is None else np.asarray(img) for img in images]
+    images = [img[..., 0] if img is not None and img.ndim == 3 and img.shape[-1] == 1 else img
+              for img in images]
+    show_inputs = any(img is not None for img in images)
+    rows = ({"Input": images} if show_inputs else {}) | fields
+    fig, axes = plt.subplots(len(rows), len(images), squeeze=False, layout="constrained",
+                             figsize=(max(3.2, 2.03 * len(images) + 0.75), 2.05 * len(rows) + 0.38))
+    if title is not None:
+        fig.suptitle(title, fontsize=12)
+    for (name, values), panels in zip(rows.items(), axes):
+        if name != "Input":
+            peak = max(float(np.max(field)) for field in values)
+            norm = _energy_norm(peak)
+        for col, (ax, value, img) in enumerate(zip(panels, values, images)):
+            ax.set(xticks=[], yticks=[])
+            for spine in ax.spines.values():
+                spine.set_visible(False)
+            if col == 0:
+                ax.set_ylabel(name, fontsize=9)
+            if name == "Input":
+                if img is not None:
+                    ax.imshow(img, cmap="gray", interpolation="nearest")
+                continue
+            field = np.atleast_2d(value)
+            height, width = field.shape if img is None else img.shape[:2]
+            # Place the layer's grid over the input without smoothing its individual cells.
+            extent = (0, width, height, 0)
+            if img is not None:
+                gray = img if img.ndim == 2 else img[..., :3] @ [0.2126, 0.7152, 0.0722]
+                ax.imshow(gray, cmap="gray", alpha=0.38, extent=extent, interpolation="nearest")
+            ax.imshow(field, cmap="Blues", norm=norm, alpha=0.8 if img is not None else 1,
+                      extent=extent, interpolation="nearest")
+        if name != "Input" and peak > 0:
+            _energy_colorbar(fig, norm, panels)
+    if labels is not None:
+        for ax, label in zip(axes[0], labels):
+            ax.set_title(str(label), fontsize=9)
+    return fig
+
+
+def _plot_energy_difference(fields, images, labels):
+    """Display each directed residual on its source image with a scale shared by both directions."""
+    show_inputs = any(image is not None for image in images)
+    if labels is None:
+        labels = ("Input A", "Input B")
+    fig = _plot_energy_grid({"Residual energy": fields}, images, labels=labels if show_inputs else None,
+                            title="Energy outside the other image's subspace")
+    panels = fig.axes[2:4] if show_inputs else fig.axes[:2]
+    for panel, title in zip(panels, ("A outside B", "B outside A")):
+        panel.set_title(title, fontsize=9)
     return fig
