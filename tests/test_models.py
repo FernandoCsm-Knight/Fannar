@@ -134,7 +134,8 @@ def test_custom_extractor_and_own_grams():
 def test_explain_errors_aggregates_pairs_and_plots():
     model, _ = trained_mlp(*make_data(seed=1))
     X, y = make_data(seed=2)                # held out: the model fits its training set
-    interp = fa.Interpreter(model, X, y, layers=["1", "3"], feature_names=[f"f{t}" for t in range(6)])
+    names = ["alcohol", "alcalinity_of_ash", "od280/od315_of_diluted_wines", "total_phenols", "hue", "proline"]
+    interp = fa.Interpreter(model, X, y, layers=["1", "3"], feature_names=names)
     errs = interp.explain_errors(max_errors=8)
     n = len(errs.errors)
     assert 0 < n <= 8 and np.all(interp.predictions[errs.errors] != y[errs.errors])
@@ -145,5 +146,11 @@ def test_explain_errors_aggregates_pairs_and_plots():
     np.testing.assert_allclose(errs.shares["3"][0], interp.explain_pair(i, j).shares("3"))
     assert errs.reference_shares("3").shape == (6,) and np.all(np.abs(errs.direction("3")) <= 1)
     assert set(errs.by_class()) == set(np.unique(errs.true))
-    assert errs.plot(k=4).axes and errs.plot(rows="confusion").axes
+    for rows in ("class", "confusion"):
+        fig = errs.plot(rows=rows)
+        fig.canvas.draw()
+        for label in fig.axes[2].get_xticklabels():
+            bounds = label.get_window_extent(fig.canvas.get_renderer())
+            assert fig.bbox.contains(bounds.x0, bounds.y0)
+            assert fig.bbox.contains(bounds.x1, bounds.y1)
     assert 0 <= interp.swap_test(errs.pairs, layer="3")["method"] <= 1

@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "fannar"
-version = "0.4.0"
+version = "0.4.1"
 description = "Representation spaces of trained models from Gram matrices of several sources (kernel-transformation pipeline, Hadamard composition, geometry and spectral energy)."
 readme = "README.md"
 license = "CC-BY-NC-4.0"

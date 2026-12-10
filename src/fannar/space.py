@@ -218,6 +218,46 @@ def _as_array(obj) -> np.ndarray:
     return obj.G if isinstance(obj, GramSpace) else np.asarray(obj, dtype=np.float64)
 
 
+def _outside_subspace(total: np.ndarray, cross: np.ndarray, reference: np.ndarray, rank: str | int):
+    """Project query objects onto the reference eigenspace and return residuals and effective rank.
+
+    ``total`` is the query Gram diagonal. ``cross`` contains inner products between query and
+    reference objects, with query objects as rows.
+    """
+    space = GramSpace(reference)
+    vals = space.eigenvalues
+    # Exclude modes at the numerical noise level before dividing by their square roots.
+    cutoff = np.finfo(vals.dtype).eps * space.n * vals[0]
+    active = int(np.count_nonzero(vals > cutoff))
+    count = active if rank == "full" else min(active, space.rank(rank))
+    if not count:
+        return total.copy(), 0
+
+    # Retain the complete eigenspace at a tied boundary so the projection is basis-invariant.
+    count = int(np.count_nonzero(vals[:active] >= vals[count - 1] - cutoff))
+    # V / sqrt(lambda) gives the coefficients of orthonormal axes in the reference feature span.
+    axes = cross @ (space.eigenvectors[:, :count] / np.sqrt(vals[:count]))
+    projected = np.einsum("ij,ij->i", axes, axes)
+    # Roundoff can place the residual outside its theoretical interval [0, total].
+    residual = np.clip(total - projected, 0.0, total)
+    rounding = np.finfo(vals.dtype).eps * space.n * total
+    return np.where(residual > rounding, residual, 0.0), count
+
+
+def _cross_subspace_energy(G: np.ndarray, split: int, rank: str | int = "full") -> dict:
+    """Compute a residual field in each direction from one Gram, with the B block starting at ``split``.
+
+    The same rank rule applies to each reference block. ``rank_a`` and ``rank_b`` describe
+    the subspaces of A and B, respectively, regardless of projection direction.
+    """
+    if not (rank in ("full", "participation") or isinstance(rank, (int, np.integer)) and rank > 0):
+        raise ValueError("rank must be 'full', 'participation' or a positive integer")
+    aa, cross, bb = G[:split, :split], G[:split, split:], G[split:, split:]
+    a, rank_b = _outside_subspace(np.maximum(np.diag(aa), 0), cross, bb, rank)
+    b, rank_a = _outside_subspace(np.maximum(np.diag(bb), 0), cross.T, aa, rank)
+    return {"a_outside_b": a, "b_outside_a": b, "rank_a": rank_a, "rank_b": rank_b}
+
+
 def _centered_unit(G: np.ndarray) -> np.ndarray:
     r = G.mean(1, keepdims=True)
     c = G - r - r.T + G.mean()

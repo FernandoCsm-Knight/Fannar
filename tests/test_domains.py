@@ -98,6 +98,8 @@ def small_cnn():
 
 
 def test_image_interpreter_defaults_and_energy_map():
+    from matplotlib.colors import SymLogNorm
+
     cnn = small_cnn()
     X = np.random.default_rng(0).standard_normal((20, 3, 12, 12)).astype(np.float32)
     y = np.random.default_rng(1).integers(0, 3, 20)
@@ -105,13 +107,59 @@ def test_image_interpreter_defaults_and_energy_map():
     assert interp.sources is None and interp.layers == ["1", "3"]
     assert interp.sources.layers["3"]["activations"].shape == (20, 8, 16)   # grid=4 -> 16 positions
     same_report(interp.evaluate(), fa.Interpreter(cnn, X, y, layers=["1", "3"], grid=4).evaluate())
-    assert interp.energy_map(X[0], "3", max_side=6).shape == (6, 6)
+    retained = interp.energy_map(X[0], "3", max_side=6)
+    orthogonal = interp.energy_map(X[0], "3", max_side=6, kind="orthogonal")
+    assert retained.shape == orthogonal.shape == (6, 6)
+    assert np.all(orthogonal >= 0) and orthogonal.sum() > 0
+    np.testing.assert_allclose((retained + orthogonal).sum(), 1)
+
+    fig = interp.plot_energy_maps(torch.from_numpy(X[:2]), "3", max_side=6, labels=["first", "second"])
+    fig.canvas.draw()
+    assert [ax.get_title() for ax in fig.axes[:2]] == ["first", "second"]
+    assert [fig.axes[i].get_ylabel() for i in (0, 2, 4)] == ["Input", "Retained", "Orthogonal"]
+    retained_plot, orthogonal_plot = fig.axes[2].images[-1], fig.axes[4].images[-1]
+    np.testing.assert_allclose(retained_plot.get_array(), retained)
+    np.testing.assert_allclose(orthogonal_plot.get_array(), orthogonal)
+    assert retained_plot.norm is fig.axes[3].images[-1].norm
+    assert orthogonal_plot.norm is fig.axes[5].images[-1].norm
+    assert retained_plot.norm is not orthogonal_plot.norm
+    for plot in (retained_plot, orthogonal_plot):
+        assert isinstance(plot.norm, SymLogNorm)
+        assert plot.norm.linthresh == plot.norm.vmax / 100
+        assert plot.norm(0) == 0
+    assert orthogonal_plot.get_interpolation() == "nearest"
+
+    display = np.zeros((10, 20))
+    single = interp.plot_energy_map(X[0], "3", max_side=6, image=display)
+    assert tuple(single.axes[1].images[-1].get_extent()) == (0, 20, 10, 0)
 
     loader = torch.utils.data.DataLoader(torch.utils.data.TensorDataset(torch.from_numpy(X), torch.from_numpy(y)),
                                          batch_size=7)
     from_loader = fa.image.ImageInterpreter(cnn, loader, y, layers=["3"]).fit()
     np.testing.assert_allclose(from_loader.sources.layers["3"]["activations"],
                                interp.sources.layers["3"]["activations"], atol=1e-6)
+
+
+def test_image_difference_projects_onto_the_other_spatial_subspace():
+    model = nn.Sequential(nn.Conv2d(2, 2, 1, bias=False), nn.AdaptiveAvgPool2d(1), nn.Flatten())
+    with torch.no_grad():
+        model[0].weight[:, :, 0, 0].copy_(torch.eye(2))
+    a = np.zeros((2, 3, 4), dtype=np.float32)
+    a[0, 0, 1], a[1, 2, 3] = 1, 3
+    b = np.zeros((2, 2, 2), dtype=np.float32)
+    b[0, 1, 0] = 2
+    interp = fa.image.ImageInterpreter(model, a[None], layers=["0"], sources=("activations",))
+
+    diff = interp.energy_difference(a, b)
+    assert (diff["rank_a"], diff["rank_b"]) == (2, 1)
+    np.testing.assert_allclose(diff["a_outside_b"], a[1] ** 2, atol=1e-12)
+    np.testing.assert_array_equal(diff["b_outside_a"], np.zeros((2, 2)))
+    np.testing.assert_allclose(interp.energy_difference(b, a)["b_outside_a"], a[1] ** 2, atol=1e-12)
+    np.testing.assert_array_equal(interp.energy_difference(a, a[:, :, ::-1].copy())["a_outside_b"], 0)
+    fig = interp.plot_energy_difference(a, b, images=[a[0], b[0]])
+    fig.canvas.draw()
+    assert fig.axes[2].images[-1].norm is fig.axes[3].images[-1].norm
+    np.testing.assert_allclose(fig.axes[2].images[-1].get_array(), a[1] ** 2, atol=1e-12)
 
 
 class Out:  # what a Hugging Face model returns: an object with .logits

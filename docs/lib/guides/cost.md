@@ -9,6 +9,7 @@ With $n$ objects, $D$ the total dimension of the sources and $F$ the number of i
 | full spectral decomposition (energies, embedding, containment) | $\Theta(n^3)$, computed once per space |
 | a pair explanation | one forward and one backward pass over $F + 2$ rows |
 | a swap-test curve | one forward pass over $F + 1$ rows |
+| a sequential counterfactual | representation extraction over up to $O(F^2)$ candidate rows, plus scoring over the target-class references at each step |
 
 The spectral transforms (`whiten`, `spectral`, `psd_project`, `max_eig_normalize`) also cost
 $\Theta(n^3)$; the others are $O(n^2)$.

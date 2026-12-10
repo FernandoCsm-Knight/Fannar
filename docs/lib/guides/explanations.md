@@ -77,6 +77,52 @@ interp.swap_test(errs.pairs[:30])     # explicit pairs
 differ. The method's ranking is useful where it beats both. With an integer, the pairs are random
 correctly predicted objects, each with its nearest object of another prediction.
 
+## Generating a counterfactual
+
+`counterfactual()` applies the paper's sequential search to a numeric row in the interpreter's
+`X`. Pass a target class in the same encoding as `interp.predictions`. For `TreeInterpreter`,
+that is an index into `tree.classes_`. The base `Interpreter` uses the labels returned by the
+extractor. The search uses model predictions and can run without true labels or a prior `fit()`.
+
+1. Find the `k` nearest rows that the model predicts as the target class. Distance comes from
+   the product of the shifted cosine kernels $(1 + \langle u_l(x), u_l(z) \rangle)/2$ over the
+   selected layer's normalized sources. Average those neighbors in input space.
+2. For each remaining mutable feature, score a full move to its value in that mean. The score
+   projects the change in the sources onto the derivative of mean kernel similarity to **all**
+   target-class rows in `X`.
+3. Try 25%, 50%, 75%, and 100% of the highest-scoring move. Return the first candidate the model
+   predicts as the target. If every fraction misses, keep the full move and recompute the scores.
+
+`layer` defaults to the last extracted layer. `k` defaults to the interpreter's `k` (initially 5)
+and is capped at the number of target rows. The pipeline selects source names. The search uses
+the paper's kernel and distance for those sources, including when the interpreter uses custom
+kernels or transforms for its other readings.
+
+```python
+# `tree` and `X` from the runnable counterfactual example
+from fannar.tree import TreeInterpreter
+
+interp = TreeInterpreter(tree, X)
+target = tree.classes_.tolist().index("high")
+result = interp.counterfactual(0, target=target, k=2, mutable=[0])
+
+if result.valid:
+    print(tree.predict(result.candidate[None])[0], result.candidate.tolist())
+    # high [5.75, 10.0]
+```
+
+`result.neighbors` indexes the rows used to compute the mean, and `result.changed` lists the
+feature indices in the order searched. If the search exhausts the available moves or the target
+class has no reference rows, `result.valid` is `False` and `result.candidate` is the last attempted
+row, or a copy of the original if no move was made. If the original already has the target
+prediction, the result is valid with zero changes.
+
+Use `mutable` to specify the indices of continuous features the search may change. Include only
+columns for which averaging and interpolation produce meaningful inputs. The search is greedy
+and may exhaust its moves without reaching an attainable target. See the
+[runnable example](../examples.md#sequential-counterfactual-with-a-tree) and the
+[API reference](../reference/explanations.md#fannar.CounterfactualResult).
+
 ## Energy maps
 
 For a single input with spatial structure (an image, a series, a sequence of tokens), the
@@ -85,9 +131,11 @@ one layer and returns the retained energy $E_\parallel$ of each one:
 
 ```python
 emap = interp.energy_map(x, "layer2", max_side=32)   # (h, w) for images, (L,) for sequences
-interp.plot_energy_map(x, "layer2", image=rgb)       # rgb: (H, W[, 3]) in [0, 1]
+outside = interp.energy_map(x, "layer2", kind="orthogonal")
+interp.plot_energy_map(x, "layer2", image=rgb)       # plots both fields for one image
 ```
 
 The components use linear kernels without the angular transform, which would give every
 position the same energy (`fa.positions_pipeline()`). `max_side` caps the grid, since the Gram
-is $P \times P$ for $P$ positions. Energy maps need a PyTorch model.
+is $P \times P$ for $P$ positions. Energy maps need a PyTorch model. For a comparison across
+images, see [Energy fields across images](image.md#energy-fields-across-images).
