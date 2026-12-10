@@ -127,6 +127,30 @@ def test_energy_identities():
     assert sp.participation_rank() == max(1, int(round(lam.sum() ** 2 / (lam**2).sum())))
 
 
+def test_vector_energy_difference_uses_both_directions_of_projection():
+    X = np.array([[1.0, 0.0], [1.0, 2.0], [2.0, 0.0], [0.0, 0.0]])
+
+    def extract(rows):
+        return {"state": {"variable": rows, "constant": np.full((len(rows), 1), 4.0)}}, np.zeros(len(rows))
+
+    pipe = fa.KernelPipeline({name: fa.Component("linear", fa.identity) for name in ("variable", "constant")})
+    interp = fa.Interpreter(None, X, extractor=extract, pipeline=pipe)
+    expected = {"a_outside_b": 12.8, "b_outside_a": 64.0}
+    assert interp.energy_difference(0, 1) == pytest.approx(expected)
+    assert interp.energy_difference(1, 0) == pytest.approx({"a_outside_b": 64.0, "b_outside_a": 12.8})
+    assert interp.energy_difference(0, 2) == {"a_outside_b": 0.0, "b_outside_a": 0.0}
+    assert interp.energy_difference(0, 3) == {"a_outside_b": 16.0, "b_outside_a": 0.0}
+
+
+def test_cross_subspace_cutoff_keeps_tied_eigenspaces_whole():
+    from fannar.space import _cross_subspace_energy
+
+    sources = np.array([[1., 1., 3.], [2., 0., 0.], [0., 2., 0.], [0., 0., 1.]])
+    result = _cross_subspace_energy(sources @ sources.T, split=1, rank=1)
+    assert result["rank_b"] == 2
+    np.testing.assert_allclose(result["a_outside_b"], [9])
+
+
 def test_embedding_reproduces_G_with_all_modes():
     sp = fa.GramSpace(rand_psd(8, 8))
     xy, frac = sp.embedding(8)

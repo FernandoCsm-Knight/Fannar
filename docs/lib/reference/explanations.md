@@ -9,6 +9,8 @@
 
 ::: fannar.ErrorExplanation
 
+::: fannar.CounterfactualResult
+
 ## Building blocks
 
 ::: fannar.pairs.pair_scores

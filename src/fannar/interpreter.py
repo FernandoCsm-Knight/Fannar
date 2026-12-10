@@ -14,17 +14,21 @@
 
 from __future__ import annotations
 
+from operator import index
 from typing import Callable, Sequence
 
 import numpy as np
 
+from .counterfactual import CounterfactualResult, _search_counterfactual
+from .kernels import as_matrix
 from .pairs import (ErrorExplanation, PairExplanation, curve_area, nearest_correct, nearest_unlike,
                     pair_scores, swap_curve)
 from .pipeline import KernelPipeline, get_pipeline, positions_pipeline
 from .readings import evaluate as evaluate_space
 from .report import Report
 from .sources import FunctionSources, Sources, TreeSources
-from .space import GramSpace
+from .space import GramSpace, _cross_subspace_energy
+from .transforms import identity
 
 
 def _is_torch(model) -> bool:
@@ -283,12 +287,79 @@ class Interpreter:
                 areas[key].append(curve_area(swap_curve(predict, X[i], X[j], int(self.predictions[j]), order)))
         return {k: float(np.mean(v)) for k, v in areas.items()} | {"pairs": len(pairs), "layer": layer}
 
-    # ------------------------------------------------------------------ positions of one input
-    def energy_map(self, x, layer: str, max_side: int = 32) -> np.ndarray:
-        """Retained spectral energy of every position of one input (e.g. an image), as a map.
+    def counterfactual(self, i: int, target: int | str, *, layer: str | None = None,
+                       k: int | None = None, mutable: Sequence[int] | None = None) -> CounterfactualResult:
+        """Search for a row that the model predicts as ``target`` using the paper's algorithm.
 
-        Positions are the objects; components use linear kernels without the angular transform
-        (which would give every position the same energy)."""
+        Parameters
+        ----------
+        i:
+            Index of the original row in ``X``. Inputs must be finite, numeric vectors.
+        target:
+            Class in the extractor's prediction encoding. ``TreeInterpreter`` uses indices
+            into ``tree.classes_``. ``Interpreter`` with a raw sklearn tree uses its labels.
+        layer:
+            Layer used for the search. Defaults to the last extracted layer.
+        k:
+            Number of nearest target-class rows averaged in input space. Defaults to the
+            interpreter's ``k``. Uses all available target rows when fewer than ``k`` exist.
+        mutable:
+            Feature indices the search may change. ``None`` allows every feature.
+
+        Returns
+        -------
+        CounterfactualResult
+            The candidate, prediction, and search details. Check ``valid`` to confirm that
+            the candidate reached the target class.
+
+        Notes
+        -----
+        The search uses the pipeline's source names and the paper's product of shifted cosine
+        kernels. It reranks single-feature moves after each step, then tries 25%, 50%, 75% and
+        100% of the chosen move in order. If none reaches the target, the full move is kept for
+        the next step.
+        """
+        X = self._matrix()
+        i = index(i)
+        if not -len(X) <= i < len(X):
+            raise IndexError("counterfactual row index is out of range")
+        if not np.isfinite(X).all():
+            raise ValueError("counterfactual needs finite input values")
+        k = index(self.k if k is None else k)
+        if k < 1:
+            raise ValueError("k must be positive")
+
+        allowed = np.ones(X.shape[1], dtype=bool)
+        if mutable is not None:
+            indices = np.asarray(mutable)
+            if indices.ndim != 1 or (indices.size and indices.dtype.kind not in "iu"):
+                raise ValueError("mutable must contain feature indices in [0, F)")
+            if indices.size and np.any((indices < 0) | (indices >= X.shape[1])):
+                raise ValueError("mutable must contain feature indices in [0, F)")
+            allowed[:] = False
+            allowed[indices.astype(np.intp)] = True
+
+        sources = self.sources if self.sources is not None else self.extractor(self.X)
+        if layer is not None and layer not in sources.layers:
+            raise ValueError(f"unknown layer {layer!r}; choose from {sources.layer_names}")
+        return _search_counterfactual(self.extractor, sources, self.pipeline.names, X,
+                                      i % len(X), target, layer, k, allowed)
+
+    # ------------------------------------------------------------------ positions of one input
+    def energy_map(self, x, layer: str, max_side: int = 32, *, kind: str = "retained") -> np.ndarray:
+        """Spectral energy at every position of one input, as a map.
+
+        ``kind="retained"`` sums the modes retained by the participation rank.
+        ``kind="orthogonal"`` sums the remaining modes in the same space.
+        The layer's positions are the objects, with linear kernels and no angular transform.
+        """
+        if kind not in ("retained", "orthogonal"):
+            raise ValueError("kind must be 'retained' or 'orthogonal'")
+        retained, orthogonal = self._position_energies(x, layer, max_side)
+        return retained if kind == "retained" else orthogonal
+
+    def _position_energies(self, x, layer: str, max_side: int) -> tuple[np.ndarray, np.ndarray]:
+        """Compute the retained and orthogonal fields from the same positional Gram and eigensystem."""
         from .sources.torch import TorchSources
         if not isinstance(self.extractor, TorchSources):
             raise TypeError("energy maps need a PyTorch model")
@@ -296,7 +367,32 @@ class Interpreter:
         names = [s for s in ("parameters", "activations", "gradients") if s in src]
         space = positions_pipeline(names)(sources=src)
         shape = self.extractor.position_shape(x, layer, max_side)
-        return space.energies()["E_par"].reshape(shape)
+        energies = space.energies()
+        return energies["E_par"].reshape(shape), energies["E_perp"].reshape(shape)
+
+    def energy_difference(self, i: int, j: int, layer: str | None = None) -> dict:
+        """Energy of each vector input outside the other's span in the joint Gram space.
+
+        ``i`` and ``j`` index rows of ``X``. The last extracted layer is used by default.
+        The joint Gram uses the interpreter's component configurations and omits its final
+        transform to preserve the common origin. ``a_outside_b`` and ``b_outside_a`` are
+        scalar residual energies for the first and second row, respectively.
+        """
+        X = self._matrix()
+        rows = [index(i), index(j)]
+        if any(row < -len(X) or row >= len(X) for row in rows):
+            raise IndexError("energy difference row index is out of range")
+        sources = self.sources if self.sources is not None else self.extractor(self.X)
+        if layer is None:
+            layer = next(reversed(sources.layers), None)
+        if layer not in sources.layers:
+            raise ValueError(f"unknown layer {layer!r}; choose from {sources.layer_names}")
+        available = sources.layers[layer]
+        selected = {name: as_matrix(available[name])[rows] for name in self.pipeline.names}
+        pipeline = KernelPipeline(self.pipeline.components, final=identity, root=self.pipeline.root)
+        G = pipeline(sources=selected, keep_components=False).G
+        result = _cross_subspace_energy(G, split=1)
+        return {key: float(result[key][0]) for key in ("a_outside_b", "b_outside_a")}
 
     # ------------------------------------------------------------------ plots
     def plot_report(self, report: Report | None = None, readings=None):
@@ -330,8 +426,10 @@ class Interpreter:
         return plot_spectrum(self.space(layer))
 
     def plot_energy_map(self, x, layer: str, max_side: int = 32, image=None):
+        """Plot the retained and orthogonal energy of one input, with optional image context."""
         from .plots import plot_energy_map
-        return plot_energy_map(self.energy_map(x, layer, max_side), image)
+        retained, orthogonal = self._position_energies(x, layer, max_side)
+        return plot_energy_map(retained, image, orthogonal=orthogonal)
 
     # ------------------------------------------------------------------ helpers
     def _has(self, pipeline: KernelPipeline, layer: str) -> bool:
@@ -343,7 +441,7 @@ class Interpreter:
             X = X.detach().cpu().numpy()
         X = np.asarray(X, dtype=np.float64)
         if X.ndim != 2:
-            raise ValueError("pair explanations need vector inputs (n, F)")
+            raise ValueError("feature interventions need vector inputs (n, F)")
         return X
 
     def _predict_fn(self) -> Callable:

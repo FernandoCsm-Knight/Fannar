@@ -28,6 +28,7 @@ Building blocks::
 """
 
 from . import kernels, readings, transforms
+from .counterfactual import CounterfactualResult
 from .interpreter import Interpreter
 from .kernels import RBF, Cosine, FunctionKernel, Kernel, Linear, Polynomial
 from .pairs import ErrorExplanation, PairExplanation
@@ -45,7 +46,7 @@ try:
     from importlib.metadata import PackageNotFoundError as _NotFound, version as _version
     __version__ = _version("fannar")
 except _NotFound:  # rodando do código-fonte sem instalar
-    __version__ = "0.4.0"
+    __version__ = "0.4.1"
 
 # Módulos por tipo de dado, carregados sob demanda: `import fannar` continua leve e sem torch.
 _DOMAINS = ("tabular", "image", "text", "tree")
@@ -65,6 +66,7 @@ def __dir__():
 
 __all__ = [
     "Interpreter", "GramSpace", "KernelPipeline", "Component", "Report", "PairExplanation", "ErrorExplanation",
+    "CounterfactualResult",
     "Sources", "TorchSources", "TreeSources", "FunctionSources",
     "Kernel", "Linear", "Cosine", "RBF", "Polynomial", "FunctionKernel",
     "Transform", "identity", "center", "trace_normalize", "frobenius_normalize", "max_eig_normalize",

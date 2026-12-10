@@ -10,9 +10,9 @@ scikit-learn, or synthetic data, so nothing is downloaded. The outputs shown are
 prints with the seeds it sets. Your numbers may differ slightly across PyTorch versions.
 
 ```bash
-pip install "fannar[all]"
-git clone https://github.com/FernandoCsm-Knight/Fannar.git && cd Fannar/examples
-python tabular_wine.py
+git clone https://github.com/FernandoCsm-Knight/Fannar.git && cd Fannar
+pip install -e ".[all]"
+python examples/tabular_wine.py
 ```
 
 | script | module | model and data | what it shows |
@@ -20,6 +20,7 @@ python tabular_wine.py
 | [`quickstart_digits.py`][quickstart] | `fannar.tabular` | MLP, `digits` as 64 features | the full tour: report, plots, pairs, swap test |
 | [`tabular_wine.py`][tabular] | `fannar.tabular` | MLP, `wine` as a `DataFrame` | pandas input, named classes, pairs, errors |
 | [`tree_wine.py`][tree] | `fannar.tree` | decision tree, `wine`, text labels | depths as layers, slack scale, a tree as the floor |
+| [`counterfactual_tree.py`](#sequential-counterfactual-with-a-tree) | `fannar.tree` | decision tree, synthetic rows | a class flip with an immutable feature |
 | [`image_digits_cnn.py`][image] | `fannar.image` | CNN, `digits` as 8×8 images | `DataLoader` input, energy map of one image |
 | [`text_keywords.py`][text] | `fannar.text` | small transformer, synthetic sentences | `wrap_hf`, automatic layers, energy per token |
 | [`custom_gram.py`][custom] | `fannar` | no model | your own sources, kernels and Gram matrices |
@@ -104,6 +105,26 @@ par (0, 83): grignolino x barbera
 parcelas por profundidade (atributo principal): {'depth1': 'alcohol', 'depth2': 'od280/...', ...}
 ```
 
+## Sequential counterfactual with a tree
+
+Run from the repository root with the local checkout installed.
+
+```bash
+python -m pip install -e ".[sklearn]"
+python examples/counterfactual_tree.py
+```
+
+The fitted tree changes its prediction from `low` to `high` when the first feature moves from
+`2.0` to `5.75`. The immutable second feature stays at `10.0`.
+
+```text
+low: [2.0, 10.0]
+high: [5.75, 10.0]
+Changed feature indices: [0]
+```
+
+See the [counterfactual guide](guides/explanations.md#generating-a-counterfactual).
+
 ## Images, and where the energy sits
 
 `image_digits_cnn.py` reads the 8×8 `digits` as images `(N, 1, 8, 8)` and trains a three-block CNN
@@ -111,17 +132,17 @@ parcelas por profundidade (atributo principal): {'depth1': 'alcohol', 'depth2': 
 is. Each block's output is pooled to a 4×4 grid, so `conv3` has 32 channels × 16 positions per
 object.
 
-For one image, `energy_map` uses the positions as the objects:
+The energy figure compares four test images. Each column shows the input and the two fields on
+the grid of `conv2`.
 
 ```python
-emap = interp.energy_map(image, "conv2")                 # (8, 8)
-interp.plot_energy_map(image, "conv2", image=image[0])
+interp.plot_energy_maps(X_te[examples], "conv2", labels=[str(y_te[i]) for i in examples])
 ```
 
 <figure markdown="span">
-  ![Energy map of conv2 over a handwritten 1](assets/images/exemplo_cnn_energia.webp){ width="320" }
-  <figcaption>Retained energy per position of <code>conv2</code> over a "1". The stroke covers
-  36% of the image and holds 72% of the energy.</figcaption>
+  ![Input images and retained and orthogonal fields of conv2 for digits 1, 2, 4, and 7](assets/images/exemplo_cnn_energia.webp)
+  <figcaption>Retained and orthogonal energy per spatial position in <code>conv2</code>. Each
+  energy row uses the same symmetric logarithmic color scale for all four digits.</figcaption>
 </figure>
 
 ## Text, layer by layer

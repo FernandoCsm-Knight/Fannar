@@ -13,7 +13,9 @@ dest="$portfolio/public/fannar/docs"
 
 cd "$root"
 python="python3"
-[ -x .venv/bin/python ] && python=".venv/bin/python"
+for candidate in .venv/bin/python .venv/Scripts/python.exe; do   # Linux/macOS, Windows
+  [ -x "$candidate" ] && { python="$candidate"; break; }
+done
 
 NO_MKDOCS_2_WARNING=1 "$python" -m mkdocs build --strict --clean
 

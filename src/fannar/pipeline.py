@@ -122,10 +122,14 @@ def single_source(source: str = "activations", angular_shift: bool = True) -> Ke
     return KernelPipeline({source: Component(Linear(), t)}, final=center >> trace_normalize)
 
 
-def positions_pipeline(sources: Sequence[str] = PAPER_SOURCES) -> KernelPipeline:
-    """For positions of one input as objects: linear kernels, no angular transform (it would fix
-    every position's energy), Hadamard product and ``T_tr o T_c``."""
-    return KernelPipeline({s: Component(Linear(), identity) for s in sources}, final=center >> trace_normalize)
+def positions_pipeline(sources: Sequence[str] = PAPER_SOURCES, *, final: Transform | None = None) -> KernelPipeline:
+    """Compose position Grams with linear kernels and a Hadamard product.
+
+    The component kernels preserve vector magnitudes. The default final transform centers
+    the joint Gram and normalizes its trace. Pass ``final=identity`` to preserve the common
+    origin and energy scale for cross-subspace projections.
+    """
+    return KernelPipeline({s: Component(Linear(), identity) for s in sources}, final=final)
 
 
 PRESETS = {"paper": paper_pipeline, "activations": lambda: single_source("activations"),
