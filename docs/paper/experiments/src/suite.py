@@ -1,4 +1,4 @@
-"""Leituras do espaco de representacao (P1, P2, P3, P6, P7), pisos e agregacao.
+"""Leituras do espaco de representacao (P1, P2, P3, P6), pisos e agregacao.
 
 As suites (`tabular_suite.py`, `image_suite.py`) diferem so em como obtem as fontes (MLP sobre
 vetores, ResNet sobre imagens); tudo o que se mede depois e este modulo. Cada leitura e feita na
@@ -14,8 +14,6 @@ Leituras, por bloco:
                    suave (probabilidade media, simetrizada, teste inteiro)         P1
   containment_k    fracao das direcoes de classe contida em V_r, r = Q − 1         P3
   e_ratio_auc_k    AUC de Ê_ratio para o erro, r = Q − 1                           P3
-  semantic         P7: AUC da proximidade para "mesma superclasse" (CIFAR-100) ou
-                   Spearman com a similaridade dos atributos (AWA)
 
 Datacao (P6): Spearman, ao longo dos blocos, entre a estabilidade 1 − R(ℓ, 2) e a curva de
 k-vizinhos da conjunta, bruto e sobre as diferencas entre blocos consecutivos.
@@ -42,14 +40,12 @@ from .spectral import auc, spectral_readings
 
 REPS = ("joint", "activations", "grads", "params")
 SINGLES = REPS[1:]
-READINGS = ("knn_pred", "correctness_auc", "confusion_soft", "containment_k", "e_ratio_auc_k", "semantic")
+READINGS = ("knn_pred", "correctness_auc", "confusion_soft", "containment_k", "e_ratio_auc_k")
 
 # (rotulo, leitura, comparada com): "floor" = piso cruzado; um nome de representacao = a mesma
 # leitura naquela fonte isolada (P2: a composicao so acrescenta se superar a melhor delas)
 CLAIMS = ([(f"{r}: conjunta > piso", r, "floor") for r in READINGS]
-          + [(f"{r}: conjunta > só {s}", r, s) for r in READINGS for s in SINGLES]
-          # P7: alem do que a confusao do proprio modelo ja expressa
-          + [("semantic: conjunta > confusão suave", "semantic", "behaviour")])
+          + [(f"{r}: conjunta > só {s}", r, s) for r in READINGS for s in SINGLES])
 
 LABELS = {
     "knn_pred": "k-vizinhos contra a predição",
@@ -57,7 +53,6 @@ LABELS = {
     "confusion_soft": "Spearman com a confusão suave",
     "containment_k": "contenção das direções de classe em $V_r$, r = Q − 1",
     "e_ratio_auc_k": "AUC de Ê_ratio para o erro, r = Q − 1",
-    "semantic": "organização semântica (P7)",
 }
 
 
@@ -126,30 +121,9 @@ def soft_confusion(probs: np.ndarray, labels: np.ndarray, n_classes: int) -> np.
     return soft
 
 
-def semantic_score(proximity: np.ndarray, semantic: dict) -> float:
-    """P7 sobre uma proximidade entre classes (Q, Q): AUC para "mesmo grupo" ou Spearman com atributos."""
-    iu = np.triu_indices(len(proximity), k=1)
-    x, ref = proximity[iu], semantic["matrix"][iu]
-    if not np.isfinite(x).all() or np.std(x) == 0:
-        return float("nan")
-    if semantic["kind"] == "auc":
-        return auc(x, ref.astype(bool))
-    return float(spearmanr(x, ref).statistic)
-
-
-def behaviour_references(probs: np.ndarray, labels: np.ndarray, n_classes: int,
-                         semantic: dict | None = None) -> dict:
-    """Confusao suave no teste inteiro e, em P7, a mesma leitura semantica feita sobre ela.
-
-    `semantic` = {"kind": "auc", "matrix": mesmo grupo (Q, Q)} ou {"kind": "spearman", "matrix":
-    similaridade dos atributos (Q, Q)}. A leitura sobre a confusao suave e a referencia de
-    comportamento: se ela ja reproduz a organizacao, a geometria pode estar so refletindo-a.
-    """
-    out = {"soft": soft_confusion(probs, labels, n_classes)}
-    if semantic is not None:
-        out["semantic"] = semantic
-        out["behaviour_semantic"] = semantic_score(out["soft"], semantic)
-    return out
+def behaviour_references(probs: np.ndarray, labels: np.ndarray, n_classes: int) -> dict:
+    """Confusao suave no teste inteiro, a referencia de comportamento de P1."""
+    return {"soft": soft_confusion(probs, labels, n_classes)}
 
 
 def class_agreement(d: np.ndarray, labels: np.ndarray, n_classes: int, reference: np.ndarray) -> float:
@@ -185,8 +159,6 @@ def readings(d, gram, labels, preds, n_classes, cfg, refs, raw=None, readings_=R
         out["correctness_auc"] = correctness_auc(d, labels, preds, n_classes, cfg.k)
     if "confusion_soft" in out and n_classes >= 5:
         out["confusion_soft"] = class_agreement(d, labels, n_classes, refs["soft"])
-    if "semantic" in out and "semantic" in refs:
-        out["semantic"] = semantic_score(-class_distance_matrix(d, labels, n_classes), refs["semantic"])
     if gram is not None and ("containment_k" in out or "e_ratio_auc_k" in out):
         s = spectral_readings(gram, preds, errors if enough else None, n_classes)
         out |= {k: v for k, v in s.items() if k in out}
@@ -259,9 +231,6 @@ def describe_suite(r: dict) -> str:
 
 
 def get_reading(r: dict, b: str, reading: str, source: str) -> float:
-    if source == "behaviour":  # a leitura semantica sobre a confusao suave, uma por execucao
-        v = r.get("behaviour_semantic")
-        return float("nan") if v is None else float(v)
     v = (r["floor"][b] if source == "floor" else r["metrics"][b][source]).get(reading)
     return float("nan") if v is None else float(v)
 
@@ -283,7 +252,7 @@ def claim_fractions(runs: list[dict]) -> dict:
     for label, reading, against in CLAIMS:
         out[label] = {}
         for b in blocks:
-            # so as bases em que a leitura existe (a semantica, por exemplo, so na AWA e no CIFAR-100)
+            # so as bases em que a leitura existe
             sub = [r for r in runs if np.isfinite(get_reading(r, b, reading, "joint"))] or runs
             _, mine = units(sub, lambda r: get_reading(r, b, reading, "joint"))
             _, other = units(sub, lambda r: get_reading(r, b, reading, against))
@@ -305,8 +274,6 @@ def summarize(runs: list[dict]) -> dict:
         for k in ("raw", "detrended"):
             v = np.array([r["dating"][k] for r in rs], dtype=float)
             e[f"dating_{k}"] = [float(np.nanmean(v)), float(np.nanstd(v))] if np.isfinite(v).any() else [np.nan, np.nan]
-        if "behaviour_semantic" in rs[0]:
-            e["behaviour_semantic"] = float(np.nanmean([r["behaviour_semantic"] for r in rs]))
         for reading in READINGS:
             for source in (*REPS, "floor"):
                 vals = np.array([[get_reading(r, b, reading, source) for b in blocks] for r in rs], dtype=float)
@@ -341,9 +308,6 @@ def write_tables(summary: dict, path: Path, title: str) -> None:
         e = summary["per_dataset"][n]
         L.append(f"| {n} | {e['n_classes']} | {_pm(*e['test_acc'])} | {e['sample_errors']:.0f} | "
                  f"{_pm(*e['dating_raw'], 2)} | {_pm(*e['dating_detrended'], 2)} |")
-        if "behaviour_semantic" in e:
-            L.append(f"| ↳ leitura semântica sobre a confusão suave (referência de P7) | | "
-                     f"{e['behaviour_semantic']:.3f} | | | |".replace(".", ","))
     L.append("")
     head, rule = "| | " + " | ".join(blocks) + " |", "|---|" + "---|" * len(blocks)
     for reading, label in LABELS.items():

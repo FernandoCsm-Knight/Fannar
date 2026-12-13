@@ -62,7 +62,7 @@ def run_tabular(name: str, seed: int, args, device: torch.device) -> dict:
 
 def run_images(name: str, seed: int, args, device: torch.device) -> dict:
     from image_suite import test_probabilities
-    from src.data_images import load_images, semantic_reference, tensors, train_val
+    from src.data_images import load_images, tensors, train_val
     from src.sources import extract_sources
     from src.train_images import load_or_train, models_from
 
@@ -73,7 +73,7 @@ def run_images(name: str, seed: int, args, device: torch.device) -> dict:
     test = np.flatnonzero(data["split"] == 1)
     labels_te = data["labels"][test]
     probs = test_probabilities(model, data, test, blob, device, args.workers)
-    refs = S.behaviour_references(probs, labels_te, n_classes, semantic_reference(name, data))
+    refs = S.behaviour_references(probs, labels_te, n_classes)
 
     def loader_of(idx):
         x = tensors(data, idx, blob["mean"], blob["std"])

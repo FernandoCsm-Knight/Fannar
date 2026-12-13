@@ -21,6 +21,7 @@ Uso:
     python tree_case_study.py                                   # suite tabular + HELOC
     python tree_case_study.py --datasets synthetic --out outputs/tree_case_synthetic
     python tree_case_study.py --datasets heloc --seeds 1 --pairs 20 --no-dice
+    python tree_case_study.py --rescore      # refaz so o que depende do ranking do metodo nas execucoes gravadas
 """
 
 from __future__ import annotations
@@ -35,7 +36,7 @@ from src import trees as T
 from src.attributions import build_dice, dice_counterfactuals, dice_scores, lime_contrastive, lime_explainer, lime_usual
 from src.data_tabular import DATASETS, INFORMATIVE, feature_names, load_tabular, split, standardize
 from src.geometry import euclidean, gram_distance
-from src.pairs import area, minimal_flip, order_of, precision_at, random_differing, select_pairs, swap_curve, swap_rows
+from src.pairs import area, minimal_flip, order_of, pair_scores, precision_at, random_differing, select_pairs, swap_curve
 from src.sampling import gram_sample
 from src.spectral import auc
 
@@ -72,12 +73,9 @@ def p1_and_p6(model, floor, geo, geo_u, X_te, Xs_te, y_te, preds, probs, seed, a
 
 
 def method_scores(geo, xi, xj, depths, only=T.SOURCES, shift=1.0) -> dict:
-    rows = swap_rows(xi, xj)
-    out = {}
-    for ell in depths:
-        d = geo.distances(rows[1:], rows[:1], ell, only, shift)[:, 0]
-        out[ell] = d[0] - d[1:]
-    return out
+    """{profundidade: w_f} no kernel conjunto (Equacao `eq:w_f`), k = 1 − d²/2."""
+    kern = lambda X, R: {ell: 1.0 - 0.5 * geo.distances(X, R, ell, only, shift) ** 2 for ell in depths}  # noqa: E731
+    return pair_scores(kern, xi, xj)
 
 
 def p5(name, kind, model, floor, geo, geo_u, X_tr, y_tr, X_te, Xs_te, y_te, preds, seed, args, features) -> dict:
@@ -93,8 +91,9 @@ def p5(name, kind, model, floor, geo, geo_u, X_tr, y_tr, X_te, Xs_te, y_te, pred
     lime_cls = lime_explainer(X_tr, "classification", seed, True)
     import shap
     bg = X_tr[rng.choice(len(X_tr), size=min(args.shap_background, len(X_tr)), replace=False)].astype(np.float64)
-    shap_usual = shap.TreeExplainer(model, data=bg, feature_perturbation="interventional")
-    dice = build_dice(model, X_tr, y_tr, seed) if not args.no_dice else None
+    if not args.rescore:
+        shap_usual = shap.TreeExplainer(model, data=bg, feature_perturbation="interventional")
+    dice = build_dice(model, X_tr, y_tr, seed) if not (args.no_dice or args.rescore) else None
     enc_pool = None
     exact = F <= args.max_exact
     predict = lambda Z: model.predict(np.asarray(Z, np.float32))  # noqa: E731
@@ -104,19 +103,27 @@ def p5(name, kind, model, floor, geo, geo_u, X_tr, y_tr, X_te, Xs_te, y_te, pred
         xi, xj = X_te[i].astype(np.float64), X_te[j].astype(np.float64)
         ci, cj = preds[i], preds[j]
         scores = method_scores(geo, xi, xj, depths, shift=args.shift)
-        ranked = {"método": scores[full],
-                  "SHAP contrastivo": T.treeshap_contrastive(model, xi, xj, ci, cj),
-                  "LIME contrastivo": lime_contrastive(lime_reg, margin_of(ci, cj), xi, xj, args.lime_samples),
-                  "SHAP usual": T.treeshap_usual(shap_usual, xi, ci, model.classes_),
-                  "LIME usual": lime_usual(lime_cls, lambda Z: model.predict_proba(np.asarray(Z, np.float32)), xi,
-                                           col[ci], args.lime_samples),
-                  "|Δx|": np.abs(xj - xi) / geo.scale, "aleatória": random_differing(xi, xj, rng),
-                  "piso": method_scores(geo_u, xi, xj, [geo_u.max_depth], shift=args.shift)[geo_u.max_depth]}
+        if args.rescore:  # as referencias ja gravadas: so ocupam o lugar, para o gerador andar igual
+            zero = np.zeros(F)
+            ranked = {"método": scores[full], "SHAP contrastivo": zero, "LIME contrastivo": zero, "SHAP usual": zero,
+                      "LIME usual": zero, "|Δx|": zero, "aleatória": random_differing(xi, xj, rng),
+                      "piso": method_scores(geo_u, xi, xj, [geo_u.max_depth], shift=args.shift)[geo_u.max_depth]}
+        else:
+            ranked = {"método": scores[full],
+                      "SHAP contrastivo": T.treeshap_contrastive(model, xi, xj, ci, cj),
+                      "LIME contrastivo": lime_contrastive(lime_reg, margin_of(ci, cj), xi, xj, args.lime_samples),
+                      "SHAP usual": T.treeshap_usual(shap_usual, xi, ci, model.classes_),
+                      "LIME usual": lime_usual(lime_cls, lambda Z: model.predict_proba(np.asarray(Z, np.float32)), xi,
+                                               col[ci], args.lime_samples),
+                      "|Δx|": np.abs(xj - xi) / geo.scale, "aleatória": random_differing(xi, xj, rng),
+                      "piso": method_scores(geo_u, xi, xj, [geo_u.max_depth], shift=args.shift)[geo_u.max_depth]}
         if kind == "árvore":
             no_path = method_scores(geo, xi, xj, depths, ("folga", "classes"), args.shift)
             ranked["método sem caminho"] = no_path[full]
         if dice is not None:
             ranked["DiCE"] = dice_scores(dice_counterfactuals(dice, xi, cj, args.dice_cfs), xi, xj)
+        elif args.rescore and args.had_dice:
+            ranked["DiCE"] = np.zeros(F)
         differ = np.abs(xj - xi) > 1e-9
         for key in ("SHAP usual", "LIME usual"):  # as formas usuais tambem so ordenam o que difere
             ranked[key] = np.where(differ, ranked[key], -np.inf)
@@ -156,6 +163,45 @@ def p5(name, kind, model, floor, geo, geo_u, X_tr, y_tr, X_te, Xs_te, y_te, pred
         out["cut_first_by"] = float(np.mean([p["first_top"] is not None and p["first_top"] <= p["cut_depth"]
                                              for p in first_top]))
     return out
+
+
+METHOD_KEYS = ("método", "método sem caminho", "piso")
+
+
+def rescore(name: str, seed: int, args, out: Path) -> dict:
+    """Troca, na execucao gravada, so o que depende do ranking do metodo (o piso inclusive). P1 e P6 nao mudam."""
+    import json
+    import time
+    path = out / "runs" / f"{name}_s{seed}.json"
+    result = json.loads(path.read_text(encoding="utf-8"))
+    t0 = time.time()
+    X, y = load_tabular(name)
+    tr, va, te = split(y, seed)
+    X_tr, X_va, X_te = X[tr].astype(np.float64), X[va].astype(np.float64), X[te].astype(np.float64)
+    _, _, Xs_te = standardize(X[tr], X[va], X[te])
+    scale = np.maximum(X_tr.std(0), 1e-6)
+    for kind, r in result["models"].items():
+        model, floor, _ = T.fit(kind, X_tr, y[tr], X_va, y[va], seed)
+        geo, geo_u = T.Geometry(model, scale), T.Geometry(floor, scale)
+        preds = model.predict(X_te)
+        args.had_dice = "DiCE" in r["p5"]["area"]
+        new = p5(name, kind, model, floor, geo, geo_u, X_tr, y[tr], X_te, Xs_te, y[te], preds, seed, args,
+                 feature_names(name))
+        old = r["p5"]
+        assert new["n_pairs"] == old["n_pairs"]
+        for metric in ("area", "excess", "cut_position", "precision"):
+            for k in METHOD_KEYS:
+                if k in new[metric]:
+                    old[metric][k] = new[metric][k]
+        for k in ("cut_first", "cut_first_by"):
+            if k in new:
+                old[k] = new[k]
+        _compare(result["compare"], kind, r)
+    S.save_json(path, result)
+    print(f"{name:14s} semente {seed}: " + " ".join(f"{k} área método {v['p5']['area']['método']:.3f}"
+                                                   for k, v in result["models"].items()) + f" ({time.time() - t0:.0f}s)",
+          flush=True)
+    return result
 
 
 def run_one(name: str, seed: int, args) -> dict:
@@ -253,13 +299,19 @@ def main() -> None:
     ap.add_argument("--shift", type=float, default=1.0)
     ap.add_argument("--min-errors", type=int, default=10)
     ap.add_argument("--out", default="outputs/tree_case")
+    ap.add_argument("--rescore", action="store_true",
+                    help="refaz so o que depende do ranking do metodo nas execucoes gravadas")
     args = ap.parse_args()
+    args.had_dice = False
 
     out = Path(args.out)
     keys = [(n, s) for n in args.datasets for s in range(args.seeds)]
     describe = lambda r: " ".join(f"{k}: acc {v['test_acc']:.3f}, área método {v['p5']['area'].get('método', np.nan):.3f} "  # noqa: E731
                                   f"SHAP {v['p5']['area'].get('SHAP contrastivo', np.nan):.3f}" for k, v in r["models"].items()) + " "
-    runs = S.run_all(keys, lambda n, s: run_one(n, s, args), out, describe)
+    if args.rescore:
+        runs = [rescore(n, s, args, out) for n, s in keys]
+    else:
+        runs = S.run_all(keys, lambda n, s: run_one(n, s, args), out, describe)
     write_report(runs, args, out)
     print(f"pronto: {out}/")
 

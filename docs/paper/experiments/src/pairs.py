@@ -2,7 +2,8 @@
 
   select_pairs         i classificada corretamente, j a mais proxima de i nos atributos (padronizados)
                        entre as que o modelo classifica de outra forma (um contrafactual observado);
-  swap_rows            as F + 2 linhas da pontuacao Δ_f: j, i e as F versoes de i com um atributo de j;
+  swap_rows            j, i e as F versoes de i com um atributo de j;
+  pair_scores          w_f da leitura de pares (Equacao `eq:w_f`), a partir de um kernel qualquer;
   swap_area            teste de trocas: fracao em que i, com os k primeiros atributos do ranking levados
                        ao valor de j, passa a ser classificada como j, integrada sobre k/F;
   counterfactual       Algoritmo `alg:contrafactual` e as suas variantes;
@@ -56,6 +57,23 @@ def swap_rows(xi: np.ndarray, xj: np.ndarray) -> np.ndarray:
     swapped = np.repeat(xi[None], F, axis=0)
     swapped[np.arange(F), np.arange(F)] = xj
     return np.concatenate([xj[None], xi[None], swapped])
+
+
+def pair_scores(kern, xi: np.ndarray, xj: np.ndarray) -> dict:
+    """{chave: w_f}, com `kern(X, Y) -> {chave: (len(X), len(Y))}` um kernel de diagonal 1.
+
+    w(a, b; f) = k(a^(f←b), b) − k(a^(f←b), a) − k(a, b) + 1 e w_f = [w(x_i, x_j; f) + w(x_j, x_i; f)] / 2,
+    com 2F + 2 avaliacoes do kernel.
+    """
+    ri, rj = swap_rows(xi, xj), swap_rows(xj, xi)  # [x_j, x_i, x_i^(f←j)], [x_i, x_j, x_j^(f←i)]
+    Ki, Kj = kern(ri[1:], ri[:2]), kern(rj[2:], rj[:2])  # colunas: (x_j, x_i) e (x_i, x_j)
+    out = {}
+    for key, ki in Ki.items():
+        kij = ki[0, 0]
+        w_i = ki[1:, 0] - ki[1:, 1] - kij + 1.0
+        w_j = Kj[key][:, 0] - Kj[key][:, 1] - kij + 1.0
+        out[key] = 0.5 * (w_i + w_j)
+    return out
 
 
 def swap_curve(predict, xi, xj, cj: int, order: np.ndarray) -> np.ndarray:

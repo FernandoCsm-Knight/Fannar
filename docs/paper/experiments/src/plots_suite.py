@@ -21,7 +21,6 @@ PANELS = [
     ("confusion_soft", "Spearman com a confusão suave"),
     ("containment_k", r"contenção das classes em $V_r$ ($r = Q-1$)"),
     ("e_ratio_auc_k", r"AUC de $\hat E_{\mathrm{ratio}}$ para o erro ($r = Q-1$)"),
-    ("semantic", "organização semântica (P7)"),
 ]
 
 

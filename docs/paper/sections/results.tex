@@ -210,7 +210,7 @@ P5 tem duas partes. A leitura de pares ordena os atributos de $i$ pela sua contr
 
 \begin{table}[pos=htbp]
 \centering
-\caption{Leitura de pares, bloco a bloco. Nas bases tabulares (MLP), $+$ indica que o método supera a alternativa na área sob a curva de trocas ($p_{\mathrm{Holm}} < 0{,}05$), $-$ que a alternativa o supera, e $=$ que os dois empatam. Os gradientes integrados (IG) somam exatamente a variação que o teste de trocas mede e são o seu teto. No Pet, o número é o de sementes, de oito, em que o método supera a referência na diferença de deleção.}
+\caption{Leitura de pares, bloco a bloco. Nas bases tabulares (MLP), $+$ indica que o método supera a alternativa na área sob a curva de trocas ($p_{\mathrm{Holm}} < 0{,}05$), $-$ que a alternativa o supera, e $=$ que os dois empatam. No Pet, o número é o de sementes, de oito, em que o método supera a referência na diferença de deleção.}
 \label{tab:rt_pares}
 \small
 \renewcommand{\arraystretch}{1.2}
@@ -218,31 +218,31 @@ P5 tem duas partes. A leitura de pares ordena os atributos de $i$ pela sua contr
 \toprule
  & Alternativa & \texttt{stem} & \texttt{b1} & \texttt{b2} & \texttt{b3} & \texttt{b4} & \texttt{b5} & \texttt{b6} \\
 \midrule
-Tabular & Rede não treinada (piso) & $=$ & $+$ & $+$ & $+$ & $+$ & $+$ & $+$ \\
- & Ordem aleatória & $=$ & $+$ & $+$ & $+$ & $+$ & $+$ & $+$ \\
+Tabular & Rede não treinada (piso) & $+$ & $+$ & $+$ & $+$ & $+$ & $+$ & $+$ \\
+ & Ordem aleatória & $+$ & $+$ & $+$ & $+$ & $+$ & $+$ & $+$ \\
 \cmidrule{2-9}
- & Diferença bruta $|\Delta x|$ & $-$ & $-$ & $=$ & $=$ & $=$ & $=$ & $=$ \\
- & $\nabla f \cdot \Delta x$ & $-$ & $=$ & $=$ & $+$ & $+$ & $+$ & $+$ \\
- & Gradientes integrados (teto) & $-$ & $-$ & $-$ & $-$ & $-$ & $-$ & $-$ \\
+ & Diferença bruta $|\Delta x|$ & $=$ & $+$ & $+$ & $+$ & $+$ & $+$ & $+$ \\
+ & $\nabla f \cdot \Delta x$ & $+$ & $+$ & $+$ & $+$ & $+$ & $+$ & $+$ \\
+ & Gradientes integrados & $-$ & $=$ & $=$ & $=$ & $=$ & $=$ & $=$ \\
 \cmidrule{2-9}
- & SHAP contrastivo & $-$ & $-$ & $=$ & $=$ & $=$ & $=$ & $=$ \\
- & SHAP usual & $=$ & $=$ & $=$ & $=$ & $=$ & $=$ & $=$ \\
- & LIME contrastivo & $-$ & $=$ & $=$ & $=$ & $=$ & $=$ & $=$ \\
- & LIME usual & $=$ & $=$ & $=$ & $+$ & $+$ & $+$ & $+$ \\
- & DiCE & $=$ & $=$ & $+$ & $+$ & $+$ & $+$ & $+$ \\
+ & SHAP contrastivo & $=$ & $=$ & $=$ & $=$ & $=$ & $=$ & $=$ \\
+ & SHAP usual & $+$ & $+$ & $+$ & $+$ & $+$ & $+$ & $+$ \\
+ & LIME contrastivo & $=$ & $+$ & $+$ & $+$ & $+$ & $+$ & $+$ \\
+ & LIME usual & $+$ & $+$ & $+$ & $+$ & $+$ & $+$ & $+$ \\
+ & DiCE & $+$ & $+$ & $+$ & $+$ & $+$ & $+$ & $+$ \\
 \midrule
 Pet & Rede não treinada (piso) & 8 & 8 & 8 & 8 & 8 & 8 & 8 \\
  & Ordem aleatória & 8 & 8 & 8 & 8 & 8 & 8 & 8 \\
- & Mapa central & 0 & 5 & 4 & 8 & 6 & 8 & 8 \\
- & Grad-CAM contrastivo & 7 & 8 & 8 & 4 & 0 & 0 & 0 \\
- & Mapa contra uma terceira imagem & 1 & 3 & 3 & 3 & 1 & 2 & 2 \\
+ & Mapa central & 3 & 4 & 5 & 4 & 2 & 7 & 8 \\
+ & Grad-CAM contrastivo & 8 & 8 & 8 & 3 & 0 & 0 & 0 \\
+ & Mapa contra uma terceira imagem & 3 & 5 & 3 & 3 & 3 & 5 & 7 \\
 \bottomrule
 \end{tabular*}
 \end{table}
 
-\paragraph*{Leitura de pares.} Nas bases tabulares (Tabela \ref{tab:rt_pares}), o método perde para a maior parte das alternativas no \texttt{stem} e em \texttt{b1}. A partir de \texttt{b2}, empata com o SHAP, nas duas formas, com o LIME contrastivo e com a diferença bruta ($p_{\mathrm{Holm}} \geq 0{,}072$), supera o piso, a ordem aleatória e o DiCE ($p_{\mathrm{Holm}} \leq 0{,}013$), e, a partir de \texttt{b3}, também a atribuição de primeira ordem e o LIME usual ($p_{\mathrm{Holm}} \leq 0{,}045$). Só os gradientes integrados o superam em todos os blocos ($p_{\mathrm{Holm}} < 0{,}001$). Nos dados sintéticos, só quatro de dezesseis atributos geram as classes, e um bom ranking deve pô-los nas quatro primeiras posições. A fração dos quatro primeiros atributos do método que são informativos cresce de $0{,}41$ no \texttt{stem} a $0{,}59$ em \texttt{b5}, entre a da atribuição de primeira ordem ($0{,}48$) e a dos gradientes integrados ($0{,}61$), contra $0{,}25$ do acaso. Com três sementes, essas frações são descritivas.
+\paragraph*{Leitura de pares.} Nas bases tabulares (Tabela \ref{tab:rt_pares}), o método supera o piso, a ordem aleatória, a atribuição de primeira ordem, o SHAP e o LIME usuais e o DiCE em todos os blocos ($p_{\mathrm{Holm}} \leq 0{,}018$), e a diferença bruta e o LIME contrastivo a partir de \texttt{b1} ($p_{\mathrm{Holm}} \leq 0{,}017$). Ele empata com o SHAP contrastivo em todos os blocos ($p_{\mathrm{Holm}} = 1{,}00$) e com os gradientes integrados a partir de \texttt{b1} ($p_{\mathrm{Holm}} \geq 0{,}050$), que só o superam no \texttt{stem} ($p_{\mathrm{Holm}} = 0{,}018$). Nos dados sintéticos, só quatro de dezesseis atributos geram as classes, e um bom ranking deve pô-los nas quatro primeiras posições. A fração dos quatro primeiros atributos do método que são informativos cresce de $0{,}53$ no \texttt{stem} a $0{,}64$ em \texttt{b5}, acima da atribuição de primeira ordem ($0{,}48$) em todos os blocos igual à dos gradientes integrados ($0{,}61$) em \texttt{b2} e acima dela a partir de \texttt{b3}, contra $0{,}25$ do acaso. Com três sementes, essas frações são descritivas.
 
-No Pet, o mapa supera o piso e a ordem aleatória em todas as sementes e blocos, e o Grad-CAM contrastivo do \texttt{stem} a \texttt{b2}, em ao menos sete das oito sementes. A partir de \texttt{b4}, o Grad-CAM contrastivo o supera em todas. O mapa, entretanto, não é específico do par: o mesmo mapa, calculado contra uma terceira imagem de outra raça, produz uma diferença igual ou maior na maioria das sementes em todos os blocos. Na instanciação adotada, a leitura de pares em imagens identifica, portanto, as regiões que sustentam a decisão de $i$, mas não as que a distinguem especificamente da decisão de $j$.\footnote{A especificidade da leitura de pares em imagens pode ser estudada em trabalhos futuros, com outras unidades de região e outras formas de emparelhar as posições das duas imagens.}
+No Pet, o mapa supera o piso e a ordem aleatória em todas as sementes e blocos, e o Grad-CAM contrastivo em todas as sementes do \texttt{stem} a \texttt{b2}. A partir de \texttt{b4}, o Grad-CAM contrastivo o supera em todas. O mapa, entretanto, não é específico do par. Calculado contra uma terceira imagem de outra raça, o mesmo mapa produz uma diferença igual ou maior em ao menos três das oito sementes em todos os blocos, e o mapa do par supera o da terceira imagem em $44\%$ a $56\%$ dos pares, perto do acaso, mesmo em \texttt{b6}, em que vence em sete sementes. Na instanciação adotada, a leitura de pares em imagens identifica, portanto, as regiões que sustentam a decisão de $i$, mas não as que a distinguem especificamente da decisão de $j$.\footnote{A especificidade da leitura de pares em imagens pode ser estudada em trabalhos futuros, com outras unidades de região e outras formas de emparelhar as posições das duas imagens.}
 
 \begin{table}[pos=htbp]
 \centering
@@ -271,7 +271,7 @@ Plausibilidade & $-$ ($0{,}035$) & $=$ ($0{,}45$) & $+$ ($0{,}041$) & $-$ ($0{,}
 \label{fig:rt_contrafactual}
 \end{figure*}
 
-\textit{A resposta a P5 é, portanto, que, nas bases tabulares, a geometria explica a diferença entre duas decisões tão bem quanto o SHAP e o LIME contrastivos a partir dos blocos intermediários, e constrói um contrafactual tão válido quanto o do DiCE e muito mais esparso, que altera poucos atributos de $i$ em vez de aproximá-lo de um dado típico da outra classe. O DiCE, em contrapartida, é mais plausível. Nas imagens, a leitura de pares aponta as regiões que sustentam a decisão de $i$, mas não as que a distinguem da de $j$.}
+\textit{A resposta a P5 é, portanto, que, nas bases tabulares, a geometria explica a diferença entre duas decisões tão bem quanto o SHAP contrastivo e os gradientes integrados a partir de \texttt{b1}, e melhor que as demais alternativas, e constrói um contrafactual tão válido quanto o do DiCE e muito mais esparso, que altera poucos atributos de $i$ em vez de aproximá-lo de um dado típico da outra classe. O DiCE, em contrapartida, é mais plausível. Nas imagens, a leitura de pares aponta as regiões que sustentam a decisão de $i$, mas não as que a distinguem da de $j$.}
 
 \subsection{P6: Em que profundidade a decisão se forma?}\label{subsec:rt_datacao}
 
@@ -344,7 +344,7 @@ Na datação (P6), a geometria concorda com o truncamento mesmo sem a tendência
 
 \begin{table}[pos=htbp]
 \centering
-\caption{Comparações de P5 nas árvores e nas florestas, nas dezesseis bases do estudo de caso, ao lado das do MLP nas quinze bases da suíte. Cada célula compara o método à alternativa da linha: $+$ indica que o método é melhor, $-$ que a alternativa é melhor, e $=$ que os dois empatam, com o $p_{\mathrm{Holm}}$ entre parênteses. Na atribuição contrastiva, a medida é a área sob a curva de trocas, cuja média para o método é de $0{,}668$ na árvore e de $0{,}788$ na floresta, e a coluna do MLP repete o bloco \texttt{b6} da Tabela \ref{tab:rt_pares}. O teto do teste de trocas é o SHAP contrastivo exato nas árvores e os gradientes integrados no MLP, em que o SHAP é aproximado pelo KernelSHAP. No contrafactual, a coluna do MLP repete a Tabela \ref{tab:rt_contrafactual}, e o excesso sobre o mínimo é o número de atributos alterados além do contrafactual mínimo exato, calculável em seis bases. O traço indica que a comparação não se aplica ao modelo.}
+\caption{Comparações de P5 nas árvores e nas florestas, nas dezesseis bases do estudo de caso, ao lado das do MLP nas quinze bases da suíte. Cada célula compara o método à alternativa da linha: $+$ indica que o método é melhor, $-$ que a alternativa é melhor, e $=$ que os dois empatam, com o $p_{\mathrm{Holm}}$ entre parênteses. Na atribuição contrastiva, a medida é a área sob a curva de trocas, cuja média para o método é de $0{,}950$ na árvore e de $0{,}860$ na floresta, e a coluna do MLP repete o bloco \texttt{b6} da Tabela \ref{tab:rt_pares}. O SHAP contrastivo é exato nas árvores e aproximado pelo KernelSHAP no MLP. No contrafactual, a coluna do MLP repete a Tabela \ref{tab:rt_contrafactual}, e o excesso sobre o mínimo é o número de atributos alterados além do contrafactual mínimo exato, calculável em seis bases. O traço indica que a comparação não se aplica ao modelo.}
 \label{tab:rt_arvores}
 \small
 \renewcommand{\arraystretch}{1.2}
@@ -353,16 +353,16 @@ Na datação (P6), a geometria concorda com o truncamento mesmo sem a tendência
 Alternativa & Árvore & Floresta & MLP \\
 \midrule
 \multicolumn{4}{l}{\textit{Atribuição contrastiva (área de trocas)}} \\
-SHAP contrastivo & $-$ ($<0{,}001$) & $-$ ($<0{,}001$) & $=$ ($1{,}00$) \\
-Gradientes integrados & --- & --- & $-$ ($<0{,}001$) \\
-SHAP usual & $-$ ($<0{,}001$) & $=$ ($0{,}25$) & $=$ ($0{,}075$) \\
-LIME contrastivo & $=$ ($0{,}71$) & $=$ ($0{,}24$) & $=$ ($0{,}33$) \\
-LIME usual & $=$ ($0{,}82$) & $+$ ($0{,}010$) & $+$ ($0{,}032$) \\
-DiCE & $=$ ($0{,}23$) & $+$ ($<0{,}001$) & $+$ ($0{,}012$) \\
-Diferença bruta $|\Delta x|$ & $=$ ($0{,}074$) & $+$ ($0{,}018$) & $=$ ($1{,}00$) \\
-Ordem aleatória & $+$ ($0{,}044$) & $+$ ($<0{,}001$) & $+$ ($0{,}011$) \\
-Piso & $+$ ($<0{,}001$) & $+$ ($<0{,}001$) & $+$ ($0{,}001$) \\
-Método sem o caminho & $=$ ($0{,}083$) & --- & --- \\
+SHAP contrastivo & $=$ ($0{,}065$) & $-$ ($0{,}013$) & $=$ ($1{,}00$) \\
+Gradientes integrados & --- & --- & $=$ ($0{,}26$) \\
+SHAP usual & $+$ ($<0{,}001$) & $+$ ($<0{,}001$) & $+$ ($<0{,}001$) \\
+LIME contrastivo & $+$ ($<0{,}001$) & $+$ ($<0{,}001$) & $+$ ($0{,}002$) \\
+LIME usual & $+$ ($<0{,}001$) & $+$ ($<0{,}001$) & $+$ ($<0{,}001$) \\
+DiCE & $+$ ($<0{,}001$) & $+$ ($<0{,}001$) & $+$ ($<0{,}001$) \\
+Diferença bruta $|\Delta x|$ & $+$ ($<0{,}001$) & $+$ ($<0{,}001$) & $+$ ($<0{,}001$) \\
+Ordem aleatória & $+$ ($<0{,}001$) & $+$ ($<0{,}001$) & $+$ ($<0{,}001$) \\
+Piso & $+$ ($<0{,}001$) & $+$ ($<0{,}001$) & $+$ ($<0{,}001$) \\
+Método sem o caminho & $-$ ($0{,}002$) & --- & --- \\
 \midrule
 \multicolumn{4}{l}{\textit{Contrafactual contra o DiCE}} \\
 Validade & $-$ ($0{,}010$) & $-$ ($0{,}010$) & $=$ ($0{,}28$) \\
@@ -381,15 +381,15 @@ Excesso sobre o mínimo & $=$ ($0{,}062$) & $=$ ($0{,}16$) & --- \\
 \end{tabular*}
 \end{table}
 
-Na atribuição contrastiva, o método fica abaixo do teto nos três modelos (Tabela \ref{tab:rt_arvores}). Nas árvores, a distância ao teto cai de $0{,}28$ na árvore para $0{,}10$ na floresta, em que o método alcança $89\%$ da área do teto, contra $71\%$ na árvore. Contra as demais alternativas, a floresta se parece com o MLP. Nos dois, o método empata com o SHAP usual e com o LIME contrastivo ($p_{\mathrm{Holm}} \geq 0{,}075$) e supera o LIME usual, o DiCE, a ordem aleatória e o piso ($p_{\mathrm{Holm}} \leq 0{,}032$). Os dois só se separam na diferença bruta, que o método supera na floresta ($p_{\mathrm{Holm}} = 0{,}018$) e com a qual empata no MLP. Na árvore, ele perde para o SHAP usual ($p_{\mathrm{Holm}} < 0{,}001$), empata com o LIME, o DiCE e a diferença bruta ($p_{\mathrm{Holm}} \geq 0{,}074$) e só supera a ordem aleatória e o piso.
+Na atribuição contrastiva (Tabela \ref{tab:rt_arvores}), o método empata com o SHAP contrastivo exato na árvore ($p_{\mathrm{Holm}} = 0{,}065$) e fica abaixo dele na floresta ($p_{\mathrm{Holm}} = 0{,}013$), em que alcança $97\%$ da sua área. Nos dois modelos, supera todas as demais alternativas ($p_{\mathrm{Holm}} < 0{,}001$), como no MLP, em que empata também com os gradientes integrados.
 
-Na árvore, o atributo do nó em que os caminhos de $i$ e de $j$ se separam ocupa em média a posição $4{,}4$ no ranking do método e $3{,}5$ no do SHAP contrastivo, diferença não significativa ($p_{\mathrm{Holm}} = 0{,}67$), e o método o põe antes do SHAP usual, do LIME, do DiCE e da diferença bruta ($p_{\mathrm{Holm}} \leq 0{,}005$). Como a fonte do caminho codifica o nó de separação, essa leitura é em parte tautológica com ela: sem o caminho, a posição média passa a $10{,}0$ ($p_{\mathrm{Holm}} < 0{,}001$), enquanto a área de trocas não muda ($p_{\mathrm{Holm}} = 0{,}083$).
+Na árvore, o atributo do nó em que os caminhos de $i$ e de $j$ se separam ocupa em média a posição $0{,}04$ no ranking do método, em que $0$ é o primeiro lugar, contra $3{,}5$ no do SHAP contrastivo, e o método o põe antes de todas as alternativas ($p_{\mathrm{Holm}} < 0{,}001$). Como a fonte do caminho codifica o nó de separação, essa leitura poderia ser tautológica com ela. Sem o caminho, porém, a posição média passa só a $0{,}08$, e a área de trocas sobe $0{,}001$ ($p_{\mathrm{Holm}} = 0{,}002$).
 
-No HELOC, a mesma referência reconstrói as regras da árvore pela geometria (Tabela \ref{tab:rt_regras}). Na semente 0, o atributo que o método põe em primeiro lugar é o do nó de separação em 146 dos 150 pares e em todos os pares de 12 dos 14 nós, e, nos 13 nós em que uma regra é recuperada, o intervalo encontrado contém o limiar da árvore. Nas três sementes, o atributo de separação é o primeiro do ranking em $99\%$ dos pares, contra $86\%$ do SHAP contrastivo e $78\%$ do método sem a fonte do caminho, que, como acima, codifica o nó de separação.
+No HELOC, a mesma referência reconstrói as regras da árvore pela geometria (Tabela \ref{tab:rt_regras}). Na semente 0, o atributo que o método põe em primeiro lugar é o do nó de separação em todos os 150 pares, e, nos 14 nós, o intervalo encontrado contém o limiar da árvore. Nas três sementes, o atributo de separação é o primeiro do ranking em todos os pares, contra $86\%$ do SHAP contrastivo e $96\%$ do método sem a fonte do caminho.
 
 \begin{table}[pos=htbp]
 \centering
-\caption{Regras da árvore do HELOC (semente 0, 96 folhas, acerto de $0{,}705$) recuperadas pela geometria. Para cada nó em que algum dos 150 pares se separa, a regra recuperada é o atributo que o método põe em primeiro lugar e o intervalo em que o corte precisa estar para separar os pares em que ele acerta. Em negrito, os nós em que o método acerta todos os pares.}
+\caption{Regras da árvore do HELOC (semente 0, 96 folhas, acerto de $0{,}705$) recuperadas pela geometria. Para cada nó em que algum dos 150 pares se separa, a regra recuperada é o atributo que o método põe em primeiro lugar e o intervalo em que o corte precisa estar para separar os pares em que ele acerta.}
 \label{tab:rt_regras}
 \small
 \renewcommand{\arraystretch}{1.2}
@@ -397,26 +397,26 @@ No HELOC, a mesma referência reconstrói as regras da árvore pela geometria (T
 \toprule
 Nó & Atributo & Regra da árvore & Regra recuperada & Pares & Acertados \\
 \midrule
-1 & Escore de risco externo & $\leq 70{,}5$ & entre 70 e 71 & 78 & \textbf{78} \\
-2 & Escore de risco externo & $\leq 63{,}5$ & entre 63 e 64 & 41 & 38 \\
-3 & Contas em dia & $\leq 16{,}5$ & entre 15 e 20 & 3 & \textbf{3} \\
-4 & Uso do crédito rotativo (\%) & $\leq 59{,}5$ & entre 51 e 64 & 3 & \textbf{3} \\
-5 & Meses desde a última consulta & $\leq 24{,}5$ & entre 5 e 25 & 2 & \textbf{2} \\
-6 & Meses desde a última consulta & $\leq 7{,}5$ & entre 1 e 8 & 2 & \textbf{2} \\
-7 & Uso do crédito rotativo (\%) & $\leq 14{,}5$ & entre 13 e 31 & 1 & \textbf{1} \\
-8 & Escore de risco externo & $\leq 78{,}5$ & entre 76 e 80 & 7 & \textbf{7} \\
-9 & Contas em dia & $\leq 15{,}5$ & entre 14 e 16 & 3 & \textbf{3} \\
-10 & Consultas em 6 meses & $\leq 0{,}5$ & entre 0 e 1 & 1 & \textbf{1} \\
-11 & Escore de risco externo & $\leq 74{,}5$ & entre 73 e 75 & 5 & \textbf{5} \\
-12 & Contas rotativas com saldo & $\leq 3{,}5$ & --- & 1 & 0 \\
-13 & Meses desde a conta mais antiga & $\leq 134{,}5$ & entre 130 e 138 & 2 & \textbf{2} \\
-14 & Contas em dia & $\leq 13{,}5$ & entre 12 e 15 & 1 & \textbf{1} \\
+1 & Escore de risco externo & $\leq 70{,}5$ & entre 70 e 71 & 78 & 78 \\
+2 & Escore de risco externo & $\leq 63{,}5$ & entre 63 e 64 & 41 & 41 \\
+3 & Contas em dia & $\leq 16{,}5$ & entre 15 e 20 & 3 & 3 \\
+4 & Uso do crédito rotativo (\%) & $\leq 59{,}5$ & entre 51 e 64 & 3 & 3 \\
+5 & Meses desde a última consulta & $\leq 24{,}5$ & entre 5 e 25 & 2 & 2 \\
+6 & Meses desde a última consulta & $\leq 7{,}5$ & entre 1 e 8 & 2 & 2 \\
+7 & Uso do crédito rotativo (\%) & $\leq 14{,}5$ & entre 13 e 31 & 1 & 1 \\
+8 & Escore de risco externo & $\leq 78{,}5$ & entre 76 e 80 & 7 & 7 \\
+9 & Contas em dia & $\leq 15{,}5$ & entre 14 e 16 & 3 & 3 \\
+10 & Consultas em 6 meses & $\leq 0{,}5$ & entre 0 e 1 & 1 & 1 \\
+11 & Escore de risco externo & $\leq 74{,}5$ & entre 73 e 75 & 5 & 5 \\
+12 & Contas rotativas com saldo & $\leq 3{,}5$ & entre 2 e 6 & 1 & 1 \\
+13 & Meses desde a conta mais antiga & $\leq 134{,}5$ & entre 130 e 138 & 2 & 2 \\
+14 & Contas em dia & $\leq 13{,}5$ & entre 12 e 15 & 1 & 1 \\
 \midrule
-Total & & & & 150 & 146 \\
+Total & & & & 150 & 150 \\
 \bottomrule
 \end{tabular*}
 \end{table}
 
 Na construção do contrafactual, o \textit{Feature Tweaking}, que percorre a estrutura do próprio modelo, produz contrafactuais mais esparsos e mais próximos de $x_i$ que o Algoritmo \ref{alg:contrafactual} nos dois modelos, com mediana de $3{,}5$ atributos alterados a menos na árvore e de $2{,}3$ na floresta ($p_{\mathrm{Holm}} < 0{,}001$), e mais válidos na árvore ($p_{\mathrm{Holm}} < 0{,}001$). Na floresta, a validade empata ($p_{\mathrm{Holm}} = 0{,}88$), e nos dois modelos a plausibilidade também ($p_{\mathrm{Holm}} = 0{,}99$). Contra o DiCE, que não usa a estrutura do modelo, a troca é a mesma do MLP. O Algoritmo altera em mediana $23$ atributos a menos nos dois modelos e fica mais próximo de $x_i$ ($p_{\mathrm{Holm}} < 0{,}001$), e o DiCE é mais plausível ($p_{\mathrm{Holm}} < 0{,}001$). A diferença está na validade, em que o DiCE supera o Algoritmo nas árvores ($p_{\mathrm{Holm}} = 0{,}010$) e empata com ele no MLP ($p_{\mathrm{Holm}} = 0{,}28$). O excesso de atributos alterados sobre o contrafactual mínimo não difere entre os métodos ($p_{\mathrm{Holm}} \geq 0{,}062$). No HELOC, com os quatro atributos imutáveis congelados, a validade é baixa em todos os métodos, de $0{,}08$ a $0{,}74$ entre sementes e modelos, base em que o atributo imutável da estimativa externa de risco é o da raiz da árvore e de quatro dos seus 14 nós de separação (Tabela \ref{tab:rt_regras}).
 
-\textit{A resposta do estudo de caso é, portanto, que o método se aplica a modelos sem ativações contínuas nem gradiente pela simples troca das fontes. Nas árvores e nas florestas, a geometria reflete a decisão, o erro e a confusão acima do piso em todas as profundidades, e a sua datação concorda com a do truncamento. A composição, porém, não supera a distribuição de classes do nó, que concentra a informação sobre a decisão desses modelos. Na leitura de pares, o método fica abaixo do SHAP contrastivo exato, mais perto dele na floresta, onde se comporta como no MLP, e reconstrói as regras da árvore no HELOC. Na construção do contrafactual, ele perde em esparsidade para o Feature Tweaking, que usa a estrutura do modelo, e repete contra o DiCE a troca do MLP: é mais esparso e mais próximo de $x_i$, e o DiCE é mais plausível e, nas árvores, mais válido.}
+\textit{A resposta do estudo de caso é, portanto, que o método se aplica a modelos sem ativações contínuas nem gradiente pela simples troca das fontes. Nas árvores e nas florestas, a geometria reflete a decisão, o erro e a confusão acima do piso em todas as profundidades, e a sua datação concorda com a do truncamento. A composição, porém, não supera a distribuição de classes do nó, que concentra a informação sobre a decisão desses modelos. Na leitura de pares, o método empata com o SHAP contrastivo exato na árvore, fica pouco abaixo dele na floresta e supera as demais alternativas nos dois modelos. Ele põe o atributo do nó de separação quase sempre em primeiro lugar, mesmo sem a fonte do caminho, e reconstrói todas as regras da árvore no HELOC. Na construção do contrafactual, ele perde em esparsidade para o Feature Tweaking, que usa a estrutura do modelo, e repete contra o DiCE a troca do MLP: é mais esparso e mais próximo de $x_i$, e o DiCE é mais plausível e, nas árvores, mais válido.}

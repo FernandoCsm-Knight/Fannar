@@ -1,7 +1,6 @@
-"""CIFAR-100 (Krizhevsky, 2009): 100 classes finas agrupadas em 20 superclasses.
+"""CIFAR-100 (Krizhevsky, 2009): 100 classes finas, a base de muitas classes de P3 e P6.
 
-Base de P7: o modelo e treinado so nas 100 classes finas e nunca ve a superclasse, que serve
-apenas para conferir se as distancias entre classes refletem a semantica.
+O modelo e treinado nas 100 classes finas. As 20 superclasses vem junto, mas nao sao usadas.
 
 A base fica fora do repositorio, em `$FANNAR_DATA/cifar100/cifar-100-python/` (os
 pickles oficiais `train`, `test` e `meta`). A particao e a oficial: 50 000 de treino e 10 000

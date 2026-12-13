@@ -12,7 +12,7 @@ A regra e a mesma em todos os experimentos:
                 comparadas, e Friedman com o pos-teste de Nemenyi, quando sao mais de duas;
   Holm          sobre todos os testes de uma afirmacao, isto e, os sete blocos de cada modelo em que ela
                 e testada (MLP e ResNet nas suites; arvore e floresta no estudo de caso);
-  base unica    leituras feitas numa base so (CIFAR-100, AWA, Pet, HELOC) nao admitem o teste e sao
+  base unica    leituras feitas numa base so (CIFAR-100, Pet, HELOC) nao admitem o teste e sao
                 reportadas pela fracao das sementes em que se sustentam.
 
 Os experimentos de pares e de contrafactual gravam em cada execucao um bloco `compare`:
@@ -149,7 +149,7 @@ def suite_rows(families: dict[str, list[dict]], reps: int, rng) -> list[dict]:
     for label, reading, against in S.CLAIMS:
         for fam, runs in families.items():
             for b in runs[0]["blocks"]:
-                # so as bases em que a leitura existe; se for uma so (AWA), vira descritivo por semente
+                # so as bases em que a leitura existe; se for uma so, vira descritivo por semente
                 sub = [r for r in runs if np.isfinite(S.get_reading(r, b, reading, "joint"))]
                 if not sub:
                     continue
@@ -318,7 +318,7 @@ def main() -> None:
     dat = dating_rows(multi, args.bootstrap, rng) + dating_rows(single, args.bootstrap, rng)
     apply_holm(dat)
     result["suite"], result["dating"] = rows, dat
-    L += ["## Suítes (P1, P2, P3, P7)\n"] + tests_table(rows) + ["## Datação (P6)\n"] + tests_table(dat)
+    L += ["## Suítes (P1, P2, P3)\n"] + tests_table(rows) + ["## Datação (P6)\n"] + tests_table(dat)
 
     multi, single = _families(ABLATIONS | dict(s.split("=", 1) for s in args.ablation))
     rows = ablation_rows(multi, args.bootstrap, rng) + ablation_rows(single, args.bootstrap, rng)

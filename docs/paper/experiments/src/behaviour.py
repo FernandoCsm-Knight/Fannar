@@ -5,7 +5,7 @@ A afirmacao em teste nao e "a geometria separa as classes" e sim "a geometria re
 
   knn_loo(d, preds)      a geometria recupera a predicao
   correctness_auc        a margem por k-vizinhos antecipa onde a rede erra
-  class_distance_matrix  a geometria no nivel de classe (confusao suave, P7)
+  class_distance_matrix  a geometria no nivel de classe (confusao suave, P1)
 """
 
 from __future__ import annotations

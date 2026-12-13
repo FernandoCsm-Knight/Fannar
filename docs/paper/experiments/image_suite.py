@@ -1,10 +1,9 @@
-"""Suite de imagens: P1, P2 (fontes isoladas), P3 e P6 com a ResNet, e P7 no CIFAR-100 e na AWA.
+"""Suite de imagens: P1, P2 (fontes isoladas), P3 e P6 com a ResNet.
 
 As mesmas leituras de `tabular_suite.py` (`src/suite.py`), com as fontes de `src/sources.py`
 (estado pos-ReLU, gradiente da margem contrastiva da classe 0 e filtro efetivo ativado, reduzidos a
 uma grade 4x4). Cada semente e um treino (`src/train_images.py`), e o seu estado inicial e o modelo
-nao treinado do piso. Em P7, a leitura semantica vai junto da mesma leitura feita sobre a confusao
-suave do modelo (`behaviour_semantic`).
+nao treinado do piso.
 
 Uso:
     python image_suite.py                         # as dezesseis bases da suite, 3 sementes
@@ -23,7 +22,7 @@ from torch.utils.data import DataLoader, TensorDataset
 
 from src import plots_suite as P
 from src import suite as S
-from src.data_images import DATASETS, SUITE, ImageDataset, load_images, make_loader, semantic_reference, tensors
+from src.data_images import DATASETS, SUITE, ImageDataset, load_images, make_loader, tensors
 from src.sampling import gram_sample
 from src.sources import extract_sources
 from src.train_images import load_or_train, models_from
@@ -47,7 +46,7 @@ def run_one(name: str, seed: int, args, device: torch.device) -> dict:
     labels_te = data["labels"][test]
     n_classes = blob["n_classes"]
     probs = test_probabilities(model, data, test, blob, device, args.workers)
-    refs = S.behaviour_references(probs, labels_te, n_classes, semantic_reference(name, data))
+    refs = S.behaviour_references(probs, labels_te, n_classes)
 
     sample = test[gram_sample(labels_te, n_classes, seed)]
     labels = data["labels"][sample]
@@ -64,8 +63,6 @@ def run_one(name: str, seed: int, args, device: torch.device) -> dict:
               "epochs": blob["epoch"], "test_acc": float((probs.argmax(1) == labels_te).mean()),
               "n_sample": len(labels), "blocks": blocks, "flip": flips,
               "sample_errors": int((ext.preds != labels).sum()), **out}
-    if "behaviour_semantic" in refs:
-        result["behaviour_semantic"] = refs["behaviour_semantic"]
     return result
 
 

@@ -1,9 +1,11 @@
 """Por que esta imagem teve uma classificacao diferente daquela? (Oxford-IIIT Pet)
 
-A Gram cruzada (`src/cross_pair.py`) poe as posicoes das duas imagens no mesmo espaco: para
-cada posicao de A, a distancia a posicao mais proxima de B. Alta = regiao de A sem
-equivalente em B, isto e, o que diferencia as duas para o modelo. A distancia e angular (a
-variante validada para "mesmo conceito", ver `src/level_sets.py`).
+Leitura de pares w_f (Equacao `eq:w_f`) com as regioes de uma grade 8x8 como atributos: a^(f←b) e a imagem a
+com a celula f trocada pela celula f de b, e
+
+    w(a, b; f) = k(a^(f←b), b) − k(a^(f←b), a) − k(a, b) + 1,   w_f = [w(A, B; f) + w(B, A; f)] / 2,
+
+no kernel conjunto de cada bloco da Gram de imagens (fontes A, Ω e W em grade 4x4, alvo fixo).
 
 Dois tipos de par, escolhidos sem usar o metodo:
 
@@ -12,10 +14,8 @@ Dois tipos de par, escolhidos sem usar o metodo:
   mesma raca, outra predicao   i e j da mesma raca, i classificada corretamente e j nao: o
                                caso de analise de erro ("por que esta errou e aquela nao?").
 
-Teste: apagar em A as posicoes sem correspondente deve derrubar a margem de decisao
-logit[pred A] - logit[pred B] em A mais rapido do que apagar as posicoes com correspondente
-(gap). A distancia entre caracteristicas nao serve: apagar qualquer parte do animal afasta A
-de B, e um mapa que so marca o centro ganha tanto quanto o metodo. Comparacoes: o mesmo mapa na
+Teste: apagar em A as regioes de maior w_f deve derrubar a margem de decisao logit[pred A] - logit[pred B]
+em A mais rapido do que apagar as de menor w_f (gap). Comparacoes: o mesmo mapa na
 rede nao treinada, a ordem aleatoria, o centro, o Grad-CAM contrastivo (gradiente da mesma
 margem, a referencia usual para "por que c_a e nao c_b") e, para a especificidade, o mapa de A
 contra uma terceira imagem C de outra raca, avaliado na margem de A contra B: se o mapa diz o
@@ -120,6 +120,75 @@ def contrastive_gradcam(model, x: torch.Tensor, block: str, ca: int, cb: int, de
     return cam
 
 
+def image_sources(model, X: torch.Tensor, device, grid: int = 4, target: int = 0) -> dict:
+    """{bloco: [p, a, ω]} normalizados, (N, D): a Gram de imagens das suites, com alvo fixo."""
+    import torch.nn.functional as F
+    blocks = model.block_names
+    store = {}
+
+    def hook(b):
+        def fn(_m, _i, out):
+            out.retain_grad()
+            store[b] = out
+        return fn
+
+    handles = [model.get_block(b).register_forward_hook(hook(b)) for b in blocks]
+    model.eval()
+    try:
+        with torch.enable_grad():
+            logits = model(X.to(device))
+            k = logits.shape[1]
+            margin = logits[:, target] - (logits.sum(1) - logits[:, target]) / (k - 1)
+            model.zero_grad(set_to_none=True)
+            margin.sum().backward()
+        out = {}
+        for b in blocks:
+            a = F.adaptive_avg_pool2d(store[b].detach(), (grid, grid)).flatten(2)
+            g = F.adaptive_avg_pool2d(store[b].grad, (grid, grid)).flatten(2)
+            W = model.get_block(b).out_conv.weight.detach()
+            p = torch.einsum("ncp,cf->nfp", a, W.reshape(W.shape[0], -1))
+            out[b] = [u.flatten(1) / u.flatten(1).norm(dim=1, keepdim=True).clamp_min(1e-12) for u in (p, a, g)]
+    finally:
+        for h in handles:
+            h.remove()
+        model.zero_grad(set_to_none=True)
+    return out
+
+
+def joint_k(feats: list, ref: int, shift: float = 1.0) -> np.ndarray:
+    k = torch.ones(len(feats[0]), device=feats[0].device)
+    for u in feats:
+        k = k * ((u @ u[ref]) + shift) / (1.0 + shift)
+    return k.cpu().numpy()
+
+
+def swapped(xa: torch.Tensor, xb: torch.Tensor, cells: int) -> list[torch.Tensor]:
+    """As versoes de xa com cada celula da grade trocada pela mesma celula de xb."""
+    h, w = xa.shape[-2:]
+    sh, sw = h // cells, w // cells
+    out = []
+    for r in range(cells):
+        for c in range(cells):
+            x = xa.clone()
+            x[:, r * sh:(r + 1) * sh, c * sw:(c + 1) * sw] = xb[:, r * sh:(r + 1) * sh, c * sw:(c + 1) * sw]
+            out.append(x)
+    return out
+
+
+def wf_maps(model, xa: torch.Tensor, xb: torch.Tensor, device, cells: int) -> dict:
+    """{bloco: w_f (cells, cells)}: a leitura de pares de A contra B, com as celulas da grade como atributos."""
+    n = cells * cells
+    X = torch.stack([xa, xb, *swapped(xa, xb, cells), *swapped(xb, xa, cells)])
+    out = {}
+    for b, f in image_sources(model, X, device).items():
+        kA, kB = joint_k(f, 0), joint_k(f, 1)
+        kab = kB[0]
+        w_a = kB[2:2 + n] - kA[2:2 + n] - kab + 1.0  # w(A, B; f)
+        w_b = kA[2 + n:] - kB[2 + n:] - kab + 1.0  # w(B, A; f)
+        out[b] = (0.5 * (w_a + w_b)).reshape(cells, cells)
+    return out
+
+
 def field(src, i: int, j: int, block: str, device, args):
     g, p, h, w = cross_gram(src.acts[block][i : i + 1], src.grads[block][i : i + 1],
                             src.acts[block][j : j + 1], src.grads[block][j : j + 1],
@@ -134,9 +203,9 @@ def mask_inside(f: np.ndarray, mask: np.ndarray) -> tuple[float, float]:
 
 
 COMPARE = {
-    "gap": "sem correspondente em B (método)",
+    "gap": "w_f contra B (método)",
     "gap_gradcam": "Grad-CAM contrastivo",
-    "gap_other": "sem correspondente em C (especificidade)",
+    "gap_other": "w_f contra C (especificidade)",
     "gap_cross": "piso (rede não treinada)",
     "gap_center": "só o centro",
     "gap_random": "ordem aleatória",
@@ -149,49 +218,42 @@ def run_pairs(args, device, blob, data, model, untrained, test, x_all, out: Path
     preds = probs.argmax(1)
     pairs = pick_pairs(labels, preds, probs, args.pairs, args.seed)
     pick_third(labels, preds, pairs, args.seed)
-    involved = sorted({p[key] for p in pairs for key in ("i", "j", "k")})
-    local = {g: k for k, g in enumerate(involved)}
-    x = x_all[involved]
     blocks = model.block_names
-    src = extract_pixel_sources(model, x, labels[involved], blocks, device, 16, "pred")
-    src_u = extract_pixel_sources(untrained, x, labels[involved], blocks, device, 16, "pred")
     masks = data["masks"][test]
     rng = np.random.default_rng(args.seed)
+    g = args.cells
+    maps = []
+    for pair in pairs:
+        xa, xb, xc = x_all[pair["i"]], x_all[pair["j"]], x_all[pair["k"]]
+        maps.append({"B": wf_maps(model, xa, xb, device, g), "C": wf_maps(model, xa, xc, device, g),
+                     "U": wf_maps(untrained, xa, xb, device, g)})
     results = {b: [] for b in blocks}
     examples = []
     for b in blocks:
-        for pair in pairs:
-            i, j, k = local[pair["i"]], local[pair["j"]], local[pair["k"]]
-            ca, cb = int(preds[pair["i"]]), int(preds[pair["j"]])
-            corr, p, h, w = field(src, i, j, b, device, args)
-            corr_u, *_ = field(src_u, i, j, b, device, args)
-            corr_c, *_ = field(src, i, k, b, device, args)
-            fa = corr["no_counterpart_a"]
+        for pair, m in zip(pairs, maps):
+            i, j = pair["i"], pair["j"]
+            ca, cb = int(preds[i]), int(preds[j])
+            fa = m["B"][b]
 
-            def gap(f, key="gap_margin"):
-                return separation_curves(model, x[i], x[j], f, device, args.steps, args.seed, (ca, cb))[key]
+            def gap(f):
+                return separation_curves(model, x_all[i], x_all[j], f, device, args.steps, args.seed, (ca, cb))["gap_margin"]
 
-            curve = separation_curves(model, x[i], x[j], fa, device, args.steps, args.seed, (ca, cb))
-            cam = contrastive_gradcam(model, x[i], b, ca, cb, device)
+            cam = contrastive_gradcam(model, x_all[i], b, ca, cb, device)
             row = {
-                "role": pair["role"], "clean_margin": curve["clean_margin"],
-                "gap": curve["gap_margin"], "gap_features": curve["gap"],
-                "gap_gradcam": gap(cam), "gap_other": gap(corr_c["no_counterpart_a"]),
-                "gap_cross": gap(corr_u["no_counterpart_a"]), "gap_center": gap(center_prior(h, w)),
-                "gap_random": gap(rng.random((h, w))),
+                "role": pair["role"], "gap": gap(fa),
+                "gap_gradcam": gap(cam), "gap_other": gap(m["C"][b]),
+                "gap_cross": gap(m["U"][b]), "gap_center": gap(center_prior(g, g)),
+                "gap_random": gap(rng.random((g, g))),
             }
-            row["inside"], row["chance"] = mask_inside(fa, masks[pair["i"]])
-            row["inside_center"], _ = mask_inside(center_prior(h, w), masks[pair["i"]])
-            row["inside_gradcam"], _ = mask_inside(cam, masks[pair["i"]])
+            row["inside"], row["chance"] = mask_inside(fa, masks[i])
+            row["inside_center"], _ = mask_inside(center_prior(g, g), masks[i])
+            row["inside_gradcam"], _ = mask_inside(cam, masks[i])
             row["beats_other"] = float(row["gap"] > row["gap_other"])
             row["beats_center"] = float(row["gap"] > row["gap_center"])
             row["beats_gradcam"] = float(row["gap"] > row["gap_gradcam"])
             results[b].append(row)
             if b == args.example_block and len(examples) < args.examples:
-                s0 = reference_position(fa)
-                pa, pb = level_from(corr["distance"], s0, p, h, w)
-                examples.append({**pair, "no_counterpart_a": fa, "no_counterpart_b": corr["no_counterpart_b"],
-                                 "p_a": pa, "p_b": pb, "s0": divmod(s0, w), "gap": row["gap"], "curves": curve})
+                examples.append({**pair, "gap": row["gap"]})
         med = lambda key: float(np.median([r[key] for r in results[b]]))
         print(f"  {b}: gap da margem {med('gap'):.3f} (Grad-CAM {med('gap_gradcam'):.3f}, contra C "
               f"{med('gap_other'):.3f}, piso {med('gap_cross'):.3f}, centro {med('gap_center'):.3f}, "
@@ -209,10 +271,10 @@ def run_pairs(args, device, blob, data, model, untrained, test, x_all, out: Path
                                                        "rows": results}), indent=2, ensure_ascii=False), encoding="utf-8")
     classes = [str(c).replace("_", " ") for c in data["classes"]]
     md = [f"# Por que esta imagem teve outra classificação? — Oxford-IIIT Pet ({len(pairs)} pares)\n",
-          "Medianas sobre os pares. Gap: área da margem logit[pred A] − logit[pred B] em A apagando primeiro o que "
-          "**tem** correspondente menos a área apagando primeiro o que **não tem** (maior = o mapa aponta o que "
-          "sustenta a decisão de A contra a de B). A especificidade usa o mapa de A contra uma terceira imagem C, "
-          "de outra raça, avaliado na mesma margem.\n",
+          f"Medianas sobre os pares. Mapa: w_f com as células de uma grade {g}x{g} como atributos. Gap: área da "
+          "margem logit[pred A] − logit[pred B] em A apagando primeiro as regiões de menor w_f menos a área apagando "
+          "primeiro as de maior w_f (maior = o mapa aponta o que sustenta a decisão de A contra a de B). A "
+          "especificidade usa o mapa de A contra uma terceira imagem C, de outra raça, avaliado na mesma margem.\n",
           table("Gap da margem de decisão", {
               **{COMPARE["gap"]: {b: summary[b]["gap"] for b in blocks}},
               **{f"  {role}": {b: summary[b][f"gap_{role}"] for b in blocks} for role in ROLES},
@@ -223,21 +285,15 @@ def run_pairs(args, device, blob, data, model, untrained, test, x_all, out: Path
               "vs. só o centro": {b: summary[b]["beats_center"] for b in blocks},
               "vs. Grad-CAM contrastivo": {b: summary[b]["beats_gradcam"] for b in blocks}}, blocks),
           table("Onde está a diferença: fração do mapa sobre o animal", {
-              "regiões sem correspondente": {b: summary[b]["inside"] for b in blocks},
+              "w_f": {b: summary[b]["inside"] for b in blocks},
               "Grad-CAM contrastivo": {b: summary[b]["inside_gradcam"] for b in blocks},
               "só o centro": {b: summary[b]["inside_center"] for b in blocks},
               "acaso (fração da imagem ocupada pelo animal)": {b: summary[b]["chance"] for b in blocks}}, blocks),
-          table("Leitura antiga (distância de cosseno entre características; não responde à pergunta)", {
-              "sem correspondente em B": {b: summary[b]["gap_features"] for b in blocks}}, blocks),
-          "\n## Pares ilustrados\n"]
+          "\n## Pares\n"]
     for e in examples:
         md.append(f"- {e['role']}: A = {classes[labels[e['i']]]} (predita {classes[preds[e['i']]]}), "
                   f"B = {classes[labels[e['j']]]} (predita {classes[preds[e['j']]]}), gap {fmt(e['gap'])}")
     (out / "tables.md").write_text("\n".join(md) + "\n", encoding="utf-8")
-
-    images = data["images"][test]
-    PC.plot_cross_pairs(images, labels, preds, classes, examples, args.example_block, args.bands,
-                        str(out / f"pairs_{args.example_block}.png"))
     PC.plot_cross_tests(summary, blocks, ROLES, str(out / "gap_by_block.png"))
 
 
@@ -289,6 +345,7 @@ def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--pairs", type=int, default=20)
+    ap.add_argument("--cells", type=int, default=8, help="lado da grade de regioes de w_f")
     ap.add_argument("--max-side", type=int, default=32)
     ap.add_argument("--floor", type=float, default=0.1)
     ap.add_argument("--steps", type=int, default=20)

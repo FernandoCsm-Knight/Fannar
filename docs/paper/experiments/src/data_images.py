@@ -5,7 +5,7 @@
              estratificada para no maximo 30 000 imagens. A particao e a oficial na MedMNIST e
              60/15/25 estratificada na Meta-Album, que nao define uma (fixa, semente 0);
   pets       Oxford-IIIT Pet em 128x128, com as mascaras (P4, P5) -- `src/data_pets.py`;
-  cifar100   CIFAR-100 em 32x32, com as superclasses (P7) -- `src/data_cifar.py`.
+  cifar100   CIFAR-100 em 32x32 -- `src/data_cifar.py`.
 
 `load_images(nome)` devolve um dicionario com `images` (N, H, W, 3) uint8, `labels`, `split`
 (0 = treino, 2 = validacao, 1 = teste; no Pet e no CIFAR-100 nao ha 2, e a validacao sao 10% do
@@ -17,16 +17,13 @@ Onde ficam os dados brutos (`FANNAR_DATA`, padrao `~/Desktop/torch/data`):
   meta-album/<CODIGO>/labels.csv e images/   a versao Extended de cada base, no formato da Meta-Album
                                              (colunas FILE_NAME e CATEGORY), do estudo 318 do OpenML
                                              ou de https://meta-album.github.io;
-  medmnist/                                  baixado pelo pacote `medmnist` (MedMNIST+, size = 64);
-  AwA2/classes.txt e predicate-matrix-continuous.txt   os 85 atributos das 50 classes da AWA
-                                             (Xian et al., 2019), so para P7.
+  medmnist/                                  baixado pelo pacote `medmnist` (MedMNIST+, size = 64).
 """
 
 from __future__ import annotations
 
 import os
 import random
-import re
 import warnings
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
@@ -120,44 +117,6 @@ def _medmnist(name: str) -> dict:
     keep = _cap_train(labels, split)
     classes = np.array([info["label"][str(c)] for c in range(len(info["label"]))])
     return {"images": images[keep].astype(np.uint8), "labels": labels[keep], "split": split[keep], "classes": classes}
-
-
-# --------------------------------------------------------------------------
-# referencias semanticas (P7)
-# --------------------------------------------------------------------------
-
-
-def _norm(name: str) -> str:
-    return re.sub(r"[^a-z0-9]", "", str(name).lower())
-
-
-def awa_attributes(classes) -> np.ndarray:
-    """(Q, 85) atributos continuos das classes da AWA, na ordem de `classes`."""
-    root = DATA / "AwA2"
-    names = [line.split()[-1] for line in (root / "classes.txt").read_text().splitlines() if line.strip()]
-    matrix = np.loadtxt(root / "predicate-matrix-continuous.txt")
-    row = {_norm(n): k for k, n in enumerate(names)}
-    missing = [c for c in classes if _norm(c) not in row]
-    assert not missing, f"classes da AWA sem atributos: {missing}"
-    return matrix[[row[_norm(c)] for c in classes]]
-
-
-def semantic_reference(name: str, data: dict) -> dict | None:
-    """A referencia de P7: superclasses no CIFAR-100, similaridade dos atributos na AWA, ou None.
-
-    Na AWA, a similaridade entre duas classes e a correlacao de Pearson entre os seus vetores de
-    85 atributos.
-    """
-    if name == "cifar100":
-        coarse = np.full(len(data["classes"]), -1)
-        for c in range(len(coarse)):
-            values = np.unique(data["coarse"][data["labels"] == c])
-            assert len(values) == 1, f"classe {c} em mais de uma superclasse"
-            coarse[c] = values[0]
-        return {"kind": "auc", "matrix": coarse[:, None] == coarse[None, :]}
-    if name == "AWA":
-        return {"kind": "spearman", "matrix": np.corrcoef(awa_attributes(data["classes"]))}
-    return None
 
 
 # --------------------------------------------------------------------------

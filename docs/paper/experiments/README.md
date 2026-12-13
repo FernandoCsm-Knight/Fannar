@@ -2,7 +2,7 @@
 
 Implementação da instanciação do método (composição de Hadamard das Grams angulares deslocadas de A, Ω e W,
 seguida de T_tr∘T_c) e dos experimentos da Seção de metodologia (`../sections/methodology.tex`). As
-perguntas P1, P3, P5, P6 e P7 são as do artigo.
+perguntas P1, P3, P5 e P6 são as do artigo.
 
 ## Reproduzir do zero
 
@@ -26,7 +26,6 @@ continua de onde parou. `stats.py` não treina nada; só lê esses JSONs.
 | sintética (`--datasets synthetic`) | gerada; só os quatro primeiros atributos geram as classes (verdade de base de P5) |
 | 10 do Meta-Album Extended | `$FANNAR_DATA/meta-album/<CÓDIGO>/labels.csv` (`FILE_NAME`, `CATEGORY`) e `images/`. Os zips de BTS, INS_2 e PLT_NET no OpenML estão truncados: a BTS usa as 64 391 imagens íntegras; INS_2 (IP102) e PLT_NET (Pl@ntNet-300K v1) são refeitas por `rebuild_meta_album.py` |
 | 6 do MedMNIST | baixadas pelo pacote `medmnist` (64×64, divisão oficial) |
-| atributos do AWA (P7) | `$FANNAR_DATA/AwA2/classes.txt` e `predicate-matrix-continuous.txt` |
 | Oxford-IIIT Pet, CIFAR-100 | torchvision, em `$FANNAR_DATA` |
 
 `FANNAR_DATA` tem como padrão `~/Desktop/torch/data`. As imagens redimensionadas para 64×64 ficam em cache
@@ -37,7 +36,7 @@ em `outputs/data/*.npz`.
 | script | o que mede | saída |
 |---|---|---|
 | `tabular_suite.py` | P1 (kNN, AUC de γ, confusão suave), P3 (contenção, Ê_ratio com r = Q−1), P6 (datação bruta e sem tendência) no MLP, 15 bases × 3 sementes | `outputs/tabular_suite/` |
-| `image_suite.py` | o mesmo nas 16 bases de imagens (ResNet), mais P7 nos atributos do AWA; `--datasets cifar100` (P7, superclasses) e `--datasets pets`, 8 sementes | `outputs/image_suite/`, `outputs/<base>_suite/` |
+| `image_suite.py` | o mesmo nas 16 bases de imagens (ResNet), `--datasets cifar100` e `--datasets pets`, 8 sementes | `outputs/image_suite/`, `outputs/<base>_suite/` |
 | `ablations.py` | composições, A/Ω/W isolados e as referências de P1 (MSP, margem dos logits, trust score, Mahalanobis, kNN nos logits e nas ativações da última camada) | `outputs/ablations/<família>/` |
 | `tabular_differences.py` | P5, pares no MLP: o método contra \|Δx\|, ∇f·Δx, gradientes integrados (teto), aleatório e piso; precisão@4 na sintética | `outputs/tabular_differences/`, `outputs/synthetic_pairs/` |
 | `mlp_counterfactual.py` | P5, Algoritmo do contrafactual (ganho pela derivada do kernel na representação, rumo ao centroide de c_j) contra sem Ω, fixo, saída (NICE) e aleatória | `outputs/mlp_counterfactual/` |

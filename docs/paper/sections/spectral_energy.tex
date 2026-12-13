@@ -56,11 +56,16 @@ Valores altos de $\widehat{E}_{\mathrm{ratio}}$ indicam baixa representação do
 
 \subsection{Leitura de pares e contrafactual}\label{subsec:contrafactual}
 
-Dados dois objetos $i$ e $j$ que o modelo classifica de formas diferentes, a leitura de pares ordena os atributos de $i$ pela sua contribuição para a distância entre os dois no espaço do modelo. Cada atributo $f$ recebe a pontuação
-\begin{equation}\label{eq:delta_d}
-    \Delta_f \;=\; d_{\mathbf{G}}(i,j) - d_{\mathbf{G}}(i^{(f)},j),
+Dados dois objetos $x_i$ e $x_j$ que o modelo classifica de formas diferentes, a leitura de pares ordena os atributos pela sua contribuição para a diferença entre os dois no espaço do modelo. Para dois objetos $a$ e $b$, seja $a^{(f \leftarrow b)}$ o objeto $a$ com o atributo $f$ levado ao valor que $b$ assume nele, isto é, a intervenção $do(a_f := b_f)$. O deslocamento que essa intervenção produz em $a$, projetado na direção de $b$, é
+\begin{equation}\label{eq:w_dir}
+    w(a, b; f) \;=\; \bigl\langle \Phi(a^{(f \leftarrow b)}) - \Phi(a),\; \Phi(b) - \Phi(a) \bigr\rangle
+    \;=\; K(a^{(f \leftarrow b)}, b) - K(a^{(f \leftarrow b)}, a) - K(a, b) + 1,
 \end{equation}
-em que $i^{(f)}$ é $i$ com o atributo $f$ levado ao valor de $j$, de modo que $\Delta_f$ mede quanto a intervenção $do(x_f := x_{j,f})$ aproxima $i$ de $j$ no espaço do modelo. O ranking exige uma única Gram, sobre as $F + 2$ linhas formadas por $i$, $j$ e as $F$ versões de $i$, isto é, $F + 2$ avaliações do modelo.
+em que $\Phi$ é o tensor de similaridade e $K$ o \textit{kernel} produto (Teorema \ref{thm:tensor_similarity}), e a segunda igualdade usa $K(a, a) = 1$. A leitura aplica a Equação \ref{eq:w_dir} nos dois sentidos,
+\begin{equation}\label{eq:w_f}
+    w_f \;=\; \tfrac{1}{2}\bigl[\, w(x_i, x_j; f) + w(x_j, x_i; f) \,\bigr],
+\end{equation}
+e ordena os atributos por $w_f$. Um valor alto indica um atributo cuja troca aproxima cada objeto do outro no espaço do modelo. A pontuação usa apenas o \textit{kernel}, sobre as $2F + 2$ linhas formadas por $x_i$, $x_j$ e as $F$ versões de cada um, isto é, $2F + 2$ avaliações do modelo.
 
 O ranking indica por que $i$ e $j$ diferem. A geometria também permite \emph{construir} um contrafactual, isto é, responder ao que precisaria mudar numa amostra $x_i$ para que o modelo a classificasse numa classe alvo $c$ \citep{Wachter2018, Guidotti2022}. A construção altera um atributo por vez e recalcula a escolha a cada passo, para enxergar os atributos que só importam depois que outro mudou. O alvo é a média $\bar{x}$ dos $k$ objetos preditos em $c$ mais próximos de $x_i$ na Gram, de modo que o contrafactual pode combinar características de várias amostras reais da classe alvo. O valor $\bar{x}_f$ define para onde cada atributo vai, e a ordem em que os atributos são movidos vem da geometria.
 
@@ -106,7 +111,7 @@ A Tabela \ref{tab:custo} resume o custo assintótico do método, sem contar a ob
 
 O custo se concentra em duas etapas. A primeira é a Gram bruta, que avalia o \textit{kernel} de cada fonte sobre os $n^2$ pares de objetos e custa $\Theta(n^2\,\mathrm{dim})$. As transformações, o produto de Hadamard e a matriz de distâncias operam entrada a entrada e custam apenas $\Theta(n^2)$, de modo que a construção da geometria é ótima. A segunda é a decomposição espectral do Algoritmo \ref{alg:energia}, que custa $\Theta(n^3)$ \citep{GolubVanLoan2013} e pode ser evitada. A razão de participação depende só de $\operatorname{tr}(\mathbf{G})$ e de $\|\mathbf{G}\|_F^2$, obtidos em $\Theta(n^2)$, e os $r$ modos retidos podem ser calculados por métodos de Lanczos ou aleatorizados em $O(n^2 r)$ \citep{Halko2011}.
 
-A leitura de pares e o contrafactual operam sobre um par com $F$ atributos. Como $T_c$ e $T_{\mathrm{tr}}$ não alteram a ordem das distâncias (Proposição \ref{prop:invariancia_distancias}), o ranking de pares exige apenas as distâncias das $F + 1$ versões de $i$ a $j$, em $\Theta(F\,\mathrm{dim})$. O Algoritmo \ref{alg:contrafactual} dá no máximo $F$ passos, e cada um calcula o gradiente sobre os objetos de $C$ e o ganho dos atributos restantes, o que custa $O\bigl(F(|C| + F)\,\mathrm{dim}\bigr)$ no total.
+A leitura de pares e o contrafactual operam sobre um par com $F$ atributos. O ranking de pares exige apenas o \textit{kernel} entre cada uma das $2F$ versões e os dois objetos do par, em $\Theta(F\,\mathrm{dim})$. O Algoritmo \ref{alg:contrafactual} dá no máximo $F$ passos, e cada um calcula o gradiente sobre os objetos de $C$ e o ganho dos atributos restantes, o que custa $O\bigl(F(|C| + F)\,\mathrm{dim}\bigr)$ no total.
 
 Por matriz de Gram, o método custa, assim, $\Theta(n^2\,\mathrm{dim} + n^3)$, ou $O\bigl(n^2(\mathrm{dim} + r)\bigr)$ com a decomposição truncada. O custo é polinomial em $n$, linear na dimensão das fontes e não depende do número de parâmetros do modelo. Só a leitura de pares e o contrafactual dependem do número de atributos da entrada.
 
@@ -130,7 +135,7 @@ Energias e $\widehat{E}_{\mathrm{ratio}}$, dada a decomposição & $\Theta(nr)$ 
 \hline
 Total & $\Theta(n^2 \mathrm{dim} + n^3)$ & $O\bigl(n^2(\mathrm{dim} + r)\bigr)$ & $\Omega(n^2 + n\,\mathrm{dim})$ \\
 \hline
-Leitura de pares & $\Theta(F^2 \mathrm{dim})$ & $\Theta(F\,\mathrm{dim})$ & $\Omega(F\,\mathrm{dim})$ \\
+Leitura de pares & $\Theta(F\,\mathrm{dim})$ & & $\Omega(F\,\mathrm{dim})$ \\
 Contrafactual & $O\bigl(F(|C| + F)\,\mathrm{dim}\bigr)$ & & --- \\
 \hline
 \end{tabular}
