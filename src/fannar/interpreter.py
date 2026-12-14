@@ -254,7 +254,7 @@ class Interpreter:
                                 self.feature_names, self.class_names)
 
     def _pair_shares(self, X, rows, partners, layers) -> dict[str, np.ndarray]:
-        """Normalised positive ``Delta d`` of every ``(rows[e], partners[e])`` pair, per layer."""
+        """Normalised positive ``w_f`` of every ``(rows[e], partners[e])`` pair, per layer."""
         out = {}
         for i, j in zip(rows, partners):
             for layer, s in pair_scores(self.extractor, self.pipeline, X[i], X[j], layers).items():

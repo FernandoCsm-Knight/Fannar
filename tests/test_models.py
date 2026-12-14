@@ -73,15 +73,26 @@ def test_interpreter_end_to_end_with_floor_and_plots():
     assert 0 <= res["method"] <= 1 and res["pairs"] == 10
 
 
-def test_pair_scores_match_direct_distance():
+def test_pair_scores_match_paper_formula():
     X, y = make_data()
     model, _ = trained_mlp(X, y)
     interp = fa.Interpreter(model, X, y, layers=["3"]).fit()
     expl = interp.explain_pair(0, 5)
-    rows = fa.pairs.swap_rows(X[0].astype(float), X[5].astype(float))
+    xi, xj = X[0].astype(float), X[5].astype(float)
+    F = len(xi)
+    rows = np.concatenate([fa.pairs.swap_rows(xi, xj), fa.pairs.swap_rows(xj, xi)[2:]])
     src = interp.extractor(rows.astype(np.float32))
-    sp = fa.paper_pipeline()(sources=src.layers["3"])
-    np.testing.assert_allclose(expl.scores["3"], sp.distances[0, 1] - sp.distances[0, 2:])
+    comps = fa.paper_pipeline().component_grams(sources=src.layers["3"])
+    K = np.prod(np.stack(list(comps.values())), axis=0)  # product of shifted cosines, K(a, a) = 1
+    np.testing.assert_allclose(np.diag(K), 1.0)
+    ai, aj = slice(2, F + 2), slice(F + 2, 2 * F + 2)
+    w_i = K[ai, 0] - K[ai, 1] - K[0, 1] + 1
+    w_j = K[aj, 1] - K[aj, 0] - K[0, 1] + 1
+    w = 0.5 * (w_i + w_j)
+    s = expl.scores["3"]
+    scale = float(w @ s / (s @ s))  # the final transform only rescales the distances (trace normalisation)
+    assert scale > 0
+    np.testing.assert_allclose(s * scale, w, atol=1e-10)
 
 
 def test_cnn_energy_map_and_tokens():

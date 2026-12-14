@@ -1,17 +1,22 @@
 """Why was this object classified differently from that one? (contrastive, per feature)
 
-For a pair ``(i, j)`` and each feature ``f``, ``x_i^(f)`` is ``x_i`` with feature ``f`` replaced by
-its value in ``x_j``, and
+For a pair ``(a, b)`` and a feature ``f``, ``a^(f<-b)`` is ``a`` with feature ``f`` replaced by its
+value in ``b``. In the representation space of each layer,
 
-    Delta d_f = d(i, j) - d(i^(f), j)
+    w(a, b; f) = [d^2(a, b) - d^2(a^(f<-b), b) + d^2(a^(f<-b), a)] / 2
 
-in the representation space of each layer (positive: the swap brings ``i`` closer to ``j``).
-Only the ``F + 2`` rows ``x_j, x_i, x_i^(1..F)`` go through the model, so the cost is linear in
-the number of features. The ranking is validated outside the geometry by the swap test: copy
-the top-``k`` features of ``j`` into ``i`` and check whether the model's prediction becomes the
-prediction of ``j`` (the procedure of nearest-instance counterfactuals such as NICE).
+which, for a kernel with ``K(a, a) = 1`` (such as the product of shifted cosines of the paper), is
+``K(a^(f<-b), b) - K(a^(f<-b), a) - K(a, b) + 1``. The score of ``f`` is the symmetric reading
 
-Delta d is first order: features that only matter jointly with others get no credit.
+    w_f = [w(x_i, x_j; f) + w(x_j, x_i; f)] / 2
+
+(high: the swap brings each object towards the other). Only the ``2F + 2`` rows
+``x_j, x_i, x_i^(f<-j), x_j^(f<-i)`` go through the model, so the cost is linear in the number of
+features. The ranking is validated outside the geometry by the swap test: copy the top-``k``
+features of ``j`` into ``i`` and check whether the model's prediction becomes the prediction of
+``j`` (the procedure of nearest-instance counterfactuals such as NICE).
+
+w_f is first order: features that only matter jointly with others get no credit.
 
 :class:`ErrorExplanation` aggregates the same scores over the model's errors: each misclassified
 object is paired with the nearest object the model gets right in its true class, so the shares
@@ -187,17 +192,22 @@ def swap_rows(xi: np.ndarray, xj: np.ndarray) -> np.ndarray:
 
 
 def pair_scores(extractor, pipeline, xi, xj, layers=None) -> dict[str, np.ndarray]:
-    """``Delta d_f`` per layer, from the ``F + 2`` swap rows."""
+    """``w_f`` per layer, from the ``2F + 2`` rows ``[x_j, x_i, x_i^(f<-j), x_j^(f<-i)]``."""
     xi, xj = np.asarray(xi, float).ravel(), np.asarray(xj, float).ravel()
-    src = extractor(swap_rows(xi, xj).astype(np.float32))
+    F = len(xi)
+    rows = np.concatenate([swap_rows(xi, xj), swap_rows(xj, xi)[2:]])
+    src = extractor(rows.astype(np.float32))
     out = {}
     for layer in layers or src.layer_names:
         sources = src.layers[layer]
         if all(np.array_equal(a, np.broadcast_to(a[:1], a.shape)) for a in sources.values()):
-            out[layer] = np.zeros(len(xi))  # every row has the same sources: nothing separates i from j here
+            out[layer] = np.zeros(F)  # every row has the same sources: nothing separates i from j here
             continue
-        d = pipeline(sources=sources, keep_components=False).distances[0]
-        out[layer] = d[1] - d[2:]
+        d2 = pipeline(sources=sources, keep_components=False).distances ** 2
+        ij, ai, aj = d2[0, 1], slice(2, F + 2), slice(F + 2, 2 * F + 2)
+        w_i = 0.5 * (ij - d2[ai, 0] + d2[ai, 1])  # x_i^(f<-j) against x_j and x_i
+        w_j = 0.5 * (ij - d2[aj, 1] + d2[aj, 0])  # x_j^(f<-i) against x_i and x_j
+        out[layer] = 0.5 * (w_i + w_j)
     return out
 
 

@@ -6,17 +6,26 @@ does the model place object $i$ apart from object $j$? Pair explanations need ve
 
 ## Pairs
 
-For a pair $(i, j)$ and each feature $f$, let $x_i^{(f)}$ be $x_i$ with feature $f$ replaced by its
-value in $x_j$. The score of $f$ in a layer is
+For a pair $(a, b)$ and a feature $f$, let $a^{(f \leftarrow b)}$ be $a$ with feature $f$ replaced by
+its value in $b$. In a layer's representation space, with $K$ the joint kernel of the sources
+($K(a, a) = 1$),
 
 $$
-\Delta d_f = d(i, j) - d\big(i^{(f)}, j\big),
+w(a, b; f) = K\big(a^{(f \leftarrow b)}, b\big) - K\big(a^{(f \leftarrow b)}, a\big) - K(a, b) + 1,
 $$
 
-measured in that layer's representation space. A positive $\Delta d_f$ means the swap brings $i$
-closer to $j$: the feature is part of what separates them for the model. Only the $F + 2$ rows
-$x_j, x_i, x_i^{(1)}, \dots, x_i^{(F)}$ go through the model, so the cost is linear in the number
-of features.
+and the score of $f$ reads the swap in both directions,
+
+$$
+w_f = \tfrac{1}{2}\big[\, w(x_i, x_j; f) + w(x_j, x_i; f) \,\big].
+$$
+
+A high $w_f$ means the swap brings each object towards the other: the feature is part of what
+separates them for the model. Only the $2F + 2$ rows $x_j, x_i$, $x_i^{(f \leftarrow j)}$ and
+$x_j^{(f \leftarrow i)}$ go through the model, so the cost is linear in the number of features.
+The library computes $w$ from the distances of the pipeline's space,
+$w(a, b; f) = \tfrac{1}{2}[d^2(a, b) - d^2(a^{(f \leftarrow b)}, b) + d^2(a^{(f \leftarrow b)}, a)]$,
+which equals the expression above up to the scale of the final transform.
 
 ```python
 expl = interp.explain_pair(i)          # j = nearest object (in input space) with another prediction
@@ -26,13 +35,13 @@ expl.j, expl.pred_i, expl.pred_j
 expl.top(5)                            # [(feature, x_i, x_j, share), ...], last layer
 expl.top(5, layer="layer2")
 expl.ranking(), expl.shares()          # indices, and positive scores normalised to sum 1
-expl.scores["layer2"]                  # raw Δd per feature
+expl.scores["layer2"]                  # raw w_f per feature
 expl.to_frame()                        # pandas
 expl.plot(k=8)                         # share per layer (heatmap) and the values of i and j
 ```
 
 !!! warning "First order"
-    $\Delta d_f$ swaps one feature at a time. Features that only matter together with others get
+    $w_f$ swaps one feature at a time. Features that only matter together with others get
     no credit.
 
 ## Errors
@@ -73,7 +82,7 @@ interp.swap_test(50, layer="layer3")
 interp.swap_test(errs.pairs[:30])     # explicit pairs
 ```
 
-`method` ranks by $\Delta d$, `absdiff` by $|x_j - x_i|$, and `random` shuffles the features that
+`method` ranks by $w_f$, `absdiff` by $|x_j - x_i|$, and `random` shuffles the features that
 differ. The method's ranking is useful where it beats both. With an integer, the pairs are random
 correctly predicted objects, each with its nearest object of another prediction.
 
