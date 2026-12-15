@@ -1,7 +1,7 @@
 """Figura de P5: contrafactual do Algoritmo contra o DiCE no optdigits, em que os atributos são pixels.
 
 Refaz, para uma base e uma semente, exatamente a execução de `mlp_counterfactual.py` (mesmo
-modelo, mesma amostra, mesmos pares, mesmo alvo μ), guardando os contrafactuais em vez de só as
+modelo, mesma amostra, mesmos pares, mesmos vizinhos), guardando os contrafactuais em vez de só as
 medidas. Os pares são os primeiros da execução, sem olhar os resultados.
 
 Uso:
@@ -20,72 +20,58 @@ from mlp_counterfactual import VARIANTS
 from src import theme as T
 from src.attributions import TorchClassifier, build_dice, dice_counterfactuals
 from src.data_tabular import load_tabular, split
-from src.pairs import CountingPredict, counterfactual, representation_gain, select_pairs
+from src.pairs import CountingPredict, class_similarity, counterfactual, select_pairs
 from src.sampling import gram_sample
-from src.tabular import add_recipe_args, joint_distances, prepare, predict_fn, representations
+from src.tabular import add_recipe_args, class_field, joint_distances, prepare, predict_fn, representations
 
 T.use()
 import matplotlib.pyplot as plt  # noqa: E402
 from matplotlib.colors import TwoSlopeNorm  # noqa: E402
 
 
-def run(args, device):
+def run(args, device, old=None):
     d = prepare(args.dataset, args.seed, args, device)
     X, y = load_tabular(args.dataset)
     tr, _, _ = split(y, args.seed)
     mean, std = X[tr].mean(0), np.maximum(X[tr].std(0), 1e-6)
     raw = lambda z: z * std + mean  # noqa: E731
     base_predict = predict_fn(d.model, device)
-    preds, preds_tr = base_predict(d.X_te), base_predict(d.X_tr)
+    preds = base_predict(d.X_te)
     rng = np.random.default_rng(args.seed)
     F = d.X_te.shape[1]
     sample = gram_sample(d.y_te, d.n_classes, args.seed)
-    mode, keys = VARIANTS["sequencial"]
-    # a mesma sequencia de chamadas ao rng da execucao original: todas as variantes, em ordem
-    ref_all = {k: representations(d.model, d.X_te[sample], device, args.block, args.fixed_target, k)
-               for _, k in VARIANTS.values() if k is not None}
-    dice = build_dice(TorchClassifier(d.model, device), d.X_tr, d.y_tr, args.seed)
+    _, keys = VARIANTS["sequencial"]
+    ref_all = representations(d.model, d.X_te[sample], device, args.block, args.fixed_target, keys)
+    dice = None if old is not None else build_dice(TorchClassifier(d.model, device), d.X_tr, d.y_tr, args.seed)
     out = []
-    for i, j in select_pairs(preds, d.y_te, d.X_te, rng, args.pairs)[: args.show]:
+    for n_pair, (i, j) in enumerate(select_pairs(preds, d.y_te, d.X_te, rng, args.pairs)[: args.show]):
         xi, ci, cj = d.X_te[i].astype(np.float64), int(preds[i]), int(preds[j])
         pool = np.flatnonzero(preds == cj)
         dist = joint_distances(d.model, xi[None], d.X_te[pool], device, args.fixed_target, args.shift,
                                [args.block])[args.block][0]
         S_ = d.X_te[pool[np.argsort(dist)[: args.k_target]]].astype(np.float64)
-        mu = S_.mean(0)
         in_class = preds[sample] == cj
         rec = {"xi": raw(xi), "xj": raw(d.X_te[j]), "ci": ci, "cj": cj}
-        for label, (m, k) in VARIANTS.items():  # roda todas para manter o rng identico
-            if args.only_ours and label != "sequencial":
-                continue
-            predict = CountingPredict(base_predict)
-            ref = None
-            if k is not None:
-                ref = ({kk: v[in_class] for kk, v in ref_all[k].items()} if in_class.any() else
-                       representations(d.model, S_, device, args.block, args.fixed_target, k))
-
-            def gain(x, cand, k=k, ref=ref):
-                if k is None:
-                    with torch.no_grad():
-                        z = d.model(torch.from_numpy(np.concatenate([x[None], cand]).astype(np.float32)).to(device))
-                        mm = (z[:, cj] - z[:, ci]).double().cpu().numpy()
-                    return mm[1:] - mm[0]
-                u = representations(d.model, np.concatenate([x[None], cand]), device, args.block,
-                                    args.fixed_target, k)
-                return representation_gain({kk: v[:1] for kk, v in u.items()}, {kk: v[1:] for kk, v in u.items()},
-                                           ref, args.shift)
-
-            x, _, valid = counterfactual(predict, xi, mu, cj, range(F), m, rng, gain)
-            if label == "sequencial":
-                rec["ours"], rec["ours_valid"] = raw(x), bool(valid)
-                rec["ours_n"] = int((np.abs(x - xi) > 1e-9).sum())
-        cfs = dice_counterfactuals(dice, xi, cj, args.dice_cfs, timeout=args.dice_timeout)
-        ok = [c for c in cfs if base_predict(c[None])[0] == cj]
-        if ok:
-            best = min(ok, key=lambda c: ((np.abs(c - xi) > 1e-9).sum(), np.abs(c - xi).sum()))
-            rec["dice"], rec["dice_n"] = raw(best), int((np.abs(best - xi) > 1e-9).sum())
+        ref = ({k: v[in_class] for k, v in ref_all.items()} if in_class.any() else
+               representations(d.model, S_, device, args.block, args.fixed_target, keys))
+        field = class_field(d.model, device, args.block, args.fixed_target, ref, args.shift)
+        score = lambda T_, ref=ref: class_similarity(  # noqa: E731
+            representations(d.model, T_, device, args.block, args.fixed_target, keys), ref, args.shift)
+        x, _, valid = counterfactual(CountingPredict(base_predict), xi, S_, cj, range(F), score, field)
+        rec["ours"], rec["ours_valid"] = raw(x), bool(valid)
+        rec["ours_n"] = int((np.abs(x - xi) > 1e-9).sum())
+        if old is not None:  # o DiCE da execucao anterior, nos mesmos pares
+            o = old[n_pair]
+            assert o["ci"] == ci and o["cj"] == cj and np.allclose(o["xi"], rec["xi"]), "pares diferentes"
+            rec["dice"], rec["dice_n"] = o["dice"], o["dice_n"]
         else:
-            rec["dice"], rec["dice_n"] = None, 0
+            cfs = dice_counterfactuals(dice, xi, cj, args.dice_cfs, timeout=args.dice_timeout)
+            ok = [c for c in cfs if base_predict(c[None])[0] == cj]
+            if ok:
+                best = min(ok, key=lambda c: ((np.abs(c - xi) > 1e-9).sum(), np.abs(c - xi).sum()))
+                rec["dice"], rec["dice_n"] = raw(best), int((np.abs(best - xi) > 1e-9).sum())
+            else:
+                rec["dice"], rec["dice_n"] = None, 0
         print(f"par {i}->{j}: {ci}->{cj} método {rec['ours_n']} ({rec['ours_valid']}) DiCE {rec['dice_n']}")
         out.append(rec)
     return out
@@ -221,7 +207,7 @@ def main() -> None:
     ap.add_argument("--dice-cfs", type=int, default=5)
     ap.add_argument("--dice-timeout", type=float, default=60)
     ap.add_argument("--out", default="../figs/res_contrafactual_optdigits.pdf")
-    ap.add_argument("--only-ours", action="store_true", help="so a variante sequencial (bases sem execucao original)")
+    ap.add_argument("--dice-from", default=None, help="pickle anterior de onde ler o DiCE (mesmos pares)")
     ap.add_argument("--vmax", type=float, default=16.0)
     add_recipe_args(ap)
     add_reading_args(ap)
@@ -234,7 +220,8 @@ def main() -> None:
     if cache.exists():
         recs = pickle.loads(cache.read_bytes())
     else:
-        recs = run(args, device)
+        old = pickle.loads(Path(args.dice_from).read_bytes()) if args.dice_from else None
+        recs = run(args, device, old)
         cache.parent.mkdir(parents=True, exist_ok=True)
         cache.write_bytes(pickle.dumps(recs))
     Path(args.out).parent.mkdir(parents=True, exist_ok=True)

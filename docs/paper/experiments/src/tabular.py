@@ -167,6 +167,53 @@ def representations(model, X: np.ndarray, device, block: str, target: int = 0,
     return {k: normalize_rows(src[k].reshape(len(X), -1)) for k in keys}
 
 
+def class_field(model, device, block: str, target: int, ref: dict, shift: float = 1.0):
+    """x -> ∇_x k̄_c(x) (o campo, eq. `gradiente_contrafactual`), por diferenciacao automatica.
+
+    k̄_c e a media, sobre as referencias de `ref` (fontes normalizadas dos objetos preditos c), do kernel
+    produto das fontes de `ref` no bloco. Ω e ∂m̄/∂A, entao o campo pede a segunda derivada (create_graph).
+    """
+    model.eval()
+    blk = model.get_block(block)
+    W = blk.out_conv.weight.detach()
+    ref_t = {k: torch.as_tensor(np.asarray(v.toarray() if hasattr(v, "toarray") else v, np.float64), device=device)
+             for k, v in ref.items()}
+
+    def field(x):
+        xt = torch.tensor(np.asarray(x, np.float32)[None], device=device, requires_grad=True)
+        store = {}
+        h = blk.register_forward_hook(lambda _m, _i, o: store.__setitem__("a", o))
+        try:
+            logits = model(xt)
+        finally:
+            h.remove()
+        a = store["a"].reshape(1, -1)
+        u = {"activations": a, "params": torch.einsum("nc,cf->nf", a, W.reshape(a.shape[1], -1))}
+        if "grads" in ref_t:
+            u["grads"] = torch.autograd.grad(contrastive_margin(logits, int(target)).sum(), store["a"],
+                                             create_graph=True)[0].reshape(1, -1)
+        K = None
+        for k in ref_t:
+            v = u[k] / torch.clamp(u[k].norm(dim=1, keepdim=True), min=1e-30)
+            c = (v.double() @ ref_t[k].T + shift) / (1.0 + shift)
+            K = c if K is None else K * c
+        out = torch.autograd.grad(K.mean(), xt)[0][0].double().cpu().numpy()
+        model.zero_grad(set_to_none=True)
+        return out
+    return field
+
+
+def margin_field(model, device, ci: int, cj: int):
+    """x -> ∇_x (f_{c_j} − f_{c_i})(x): o campo da margem de saida (a variante guiada pela saida, como o NICE)."""
+    model.eval()
+
+    def field(x):
+        xt = torch.tensor(np.asarray(x, np.float32)[None], device=device, requires_grad=True)
+        z = model(xt)
+        return torch.autograd.grad((z[:, cj] - z[:, ci]).sum(), xt)[0][0].double().cpu().numpy()
+    return field
+
+
 def predict_fn(model, device):
     @torch.no_grad()
     def predict(X):

@@ -7,6 +7,7 @@
   swap_area            teste de trocas: fracao em que i, com os k primeiros atributos do ranking levados
                        ao valor de j, passa a ser classificada como j, integrada sobre k/F;
   counterfactual       Algoritmo `alg:contrafactual` e as suas variantes;
+  class_similarity     k̄_c exato (eq. `similaridade_classe`) de cada linha, dadas as representacoes;
   minimal_flip         contrafactual minimo exato: o menor subconjunto de atributos levados ao alvo que
                        muda a predicao, por enumeracao em ordem crescente de tamanho (para no primeiro
                        tamanho que muda; no pior caso, os 2^F subconjuntos).
@@ -134,42 +135,82 @@ def representation_gain(ux: dict, ucand: dict, uref: dict, shift: float = 1.0) -
     return np.asarray(gain, dtype=np.float64)
 
 
-def counterfactual(predict, xi, mu, cj: int, allowed, mode: str, rng, gain=None):
-    """Algoritmo `alg:contrafactual` e variantes; devolve (x', atributos alterados em ordem, valido).
+def class_similarity(u: dict, ref: dict, shift: float = 1.0) -> np.ndarray:
+    """k̄_c(x) = media sobre as referencias r de Π_l (⟨u_l(x), r_l⟩ + s)/(1 + s), para cada linha de `u`."""
+    dense = lambda m: np.asarray(m.toarray() if hasattr(m, "toarray") else m, dtype=np.float64)  # noqa: E731
+    K = None
+    for k in u:
+        c = (dense(u[k] @ ref[k].T) + shift) / (1.0 + shift)
+        K = c if K is None else K * c
+    return K.mean(1)
 
-    `gain(x, candidatos)` pontua cada candidato (x com um atributo levado a μ_f); no Algoritmo, o ganho
-    pela derivada do kernel na representacao (`representation_gain`); na variante guiada pela saida, o
-    ganho na margem do modelo, como o NICE. `mode`:
-      seq        em cada passo, o candidato de maior ganho, recalculado a partir do ponto atual;
-      fixed      o mesmo ganho calculado uma unica vez, a partir de x_i;
-      random     ordem aleatoria entre os atributos que diferem de μ.
-    O atributo escolhido anda de x_f a μ_f nas fracoes t de STEPS; a primeira que muda a predicao para
-    c_j encerra. Se nenhuma muda, o atributo fica em μ_f e o ranking segue a partir do novo ponto.
+
+def counterfactual(predict, xi, S, cj: int, allowed, score, field=None, gain=None, mode: str = "seq", rng=None,
+                   max_steps: int | None = None):
+    """Algoritmo `alg:contrafactual`; devolve (x', atributos alterados em ordem, valido).
+
+    Os valores de cada atributo vem dos k vizinhos S (linhas) preditos em c_j. Em cada passo escolhe-se um
+    atributo f; os candidatos sao x com x_f levado, nas fracoes de STEPS, a cada valor z_f dos vizinhos (no
+    sentido do campo, quando ha campo); o primeiro, em ordem de deslocamento, que o modelo classifica como c_j
+    encerra; senao fica o de maior `score` (k̄_c exato), se ele aumentar, e o atributo e bloqueado caso
+    contrario (ate outro andar). A escolha de f:
+      field(x) -> v      redes: f = argmax |v_f| entre os atributos com valor de vizinho no sentido de v_f,
+                         com v = ∇_x k̄_c (o campo, por diferenciacao automatica);
+      gain(x, cand)      sem campo (arvores): o ganho de levar cada atributo a cada valor de vizinho
+                         (diferencas finitas nas representacoes), f do candidato de maior ganho;
+    `mode`: seq (campo/ganho recalculado a cada passo), fixed (o campo de x_i, calculado uma vez), random
+    (f ao acaso entre os atributos com valor de vizinho diferente). No maximo `max_steps` (padrao 2F) passos.
     """
     x = np.asarray(xi, dtype=np.float64).copy()
-    remaining = [int(f) for f in allowed if abs(mu[f] - xi[f]) > 1e-9]
-
-    def gains(x, feats):
-        cand = np.repeat(x[None], len(feats), axis=0)
-        cand[np.arange(len(feats)), feats] = mu[feats]
-        return gain(x, cand)
-
-    queue = None
-    if mode == "fixed" and remaining:
-        queue = [remaining[k] for k in order_of(gains(x, remaining), rng)]
-    elif mode == "random":
-        queue = [int(f) for f in rng.permutation(remaining)]
-    changed = []
-    while remaining:
-        f = remaining[int(order_of(gains(x, remaining), rng)[0])] if queue is None else queue.pop(0)
-        remaining.remove(f)
-        changed.append(f)
-        trial = np.repeat(x[None], len(STEPS), axis=0)
-        trial[:, f] = x[f] + np.asarray(STEPS) * (mu[f] - x[f])
+    S = np.asarray(S, dtype=np.float64)
+    F = x.size
+    mask = np.zeros(F, bool)
+    mask[np.asarray(list(allowed), dtype=int)] = True
+    rng = rng or np.random.default_rng(0)
+    blocked: set[int] = set()
+    changed: list[int] = []
+    s_now = float(score(x[None])[0])
+    v0 = field(x) if (field is not None and mode == "fixed") else None
+    for _ in range(max_steps or 2 * F):
+        delta = S - x[None]
+        differ = (np.abs(delta) > 1e-9) & mask[None]
+        if blocked:
+            differ[:, list(blocked)] = False
+        if mode == "random" or field is None:
+            ok = differ
+            feats = np.flatnonzero(ok.any(0))
+            if len(feats) == 0:
+                break
+            if mode == "random":
+                f = int(rng.choice(feats))
+            else:
+                q, fs = np.nonzero(ok)
+                cand = np.repeat(x[None], len(fs), axis=0)
+                cand[np.arange(len(fs)), fs] = S[q, fs]
+                f = int(fs[int(np.argmax(gain(x, cand)))])
+        else:
+            v = v0 if mode == "fixed" else field(x)
+            ok = differ & (np.sign(delta) == np.sign(v)[None])
+            feats = np.flatnonzero(ok.any(0))
+            if len(feats) == 0:
+                break
+            f = int(feats[int(np.argmax(np.abs(v[feats])))])
+        vals = np.unique(np.concatenate([x[f] + np.asarray(STEPS) * (z - x[f]) for z in S[ok[:, f], f]]))
+        vals = vals[np.argsort(np.abs(vals - x[f]), kind="stable")]
+        trial = np.repeat(x[None], len(vals), axis=0)
+        trial[:, f] = vals
         hit = np.flatnonzero(predict(trial) == cj)
         if len(hit):
-            return trial[hit[0]], changed, True
-        x[f] = mu[f]
+            return trial[hit[0]], changed + ([f] if f not in changed else []), True
+        sc = score(trial)
+        b = int(np.argmax(sc))
+        if sc[b] <= s_now:
+            blocked.add(f)
+            continue
+        x, s_now = trial[b], float(sc[b])
+        blocked.discard(f)
+        if f not in changed:
+            changed.append(f)
     return x, changed, False
 
 

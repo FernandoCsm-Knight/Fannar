@@ -6,7 +6,7 @@ Os resultados desta seção são os do MLP residual nas quinze bases tabulares e
 \centering
 \caption{Leituras da Gram conjunta nas duas suítes (média entre bases) no primeiro bloco (\texttt{stem}) e no último (\texttt{b6}), e o piso cruzado, que é plano na profundidade. As colunas ``Acima'' dão a fração das bases em que a conjunta supera o piso no bloco \texttt{b3}.}
 \label{tab:rt_leituras}
-\small
+\footnotesize
 \renewcommand{\arraystretch}{1.25}
 \begin{tabular*}{\textwidth}{@{\extracolsep{\fill}} l cccc cccc}
 \toprule
@@ -31,7 +31,7 @@ Na Tabela \ref{tab:rt_p1}, nas duas suítes, a conjunta supera o piso na recuper
 \centering
 \caption{Comparações de P1 com o mesmo resultado em todos os blocos de uma suíte. A diferença é a média entre bases, orientada de modo que um valor positivo favorece a Gram conjunta, no primeiro bloco (\texttt{stem}) e no último (\texttt{b6}), e $p_{\mathrm{Holm}}$ é o maior entre os blocos. O traço indica que o resultado não é o mesmo em todos os blocos, caso tratado no texto.}
 \label{tab:rt_p1}
-\small
+\footnotesize
 \renewcommand{\arraystretch}{1.25}
 \begin{tabular*}{\textwidth}{@{\extracolsep{\fill}} l l ccc ccc}
 \toprule
@@ -155,7 +155,7 @@ Na Tabela \ref{tab:rt_forma}, o produto e a soma empatam nas leituras locais e s
 \centering
 \caption{Leituras espectrais da Gram conjunta contra o piso, bloco a bloco. Nas suítes, $+$ indica que a conjunta supera o piso ($p_{\mathrm{Holm}} < 0{,}05$) e $=$ que os dois empatam. No CIFAR-100 e no Pet, o número é o de sementes, de oito, em que a conjunta supera o piso.}
 \label{tab:rt_espectro}
-\small
+\footnotesize
 \renewcommand{\arraystretch}{1.2}
 \begin{tabular*}{\textwidth}{@{\extracolsep{\fill}} l l ccccccc}
 \toprule
@@ -206,13 +206,13 @@ Os conjuntos de nível reúnem regiões que a rede representa de forma semelhant
 
 \subsection{P5: Por que esta amostra foi classificada de forma diferente daquela, e o que precisaria mudar?}\label{subsec:rt_pares}
 
-P5 tem duas partes. A leitura de pares ordena os atributos de $i$ pela sua contribuição para a diferença entre as decisões de $i$ e de $j$, e a construção do contrafactual usa essa ordenação para alterar $i$ até que o modelo o classifique como $j$.
+P5 tem duas partes. A leitura de pares ordena os atributos de $i$ pela sua contribuição para a diferença entre as decisões de $i$ e de $j$, e a construção do contrafactual usa a mesma geometria para alterar $i$, um atributo por vez, até que o modelo o classifique como $j$.
 
 \begin{table}[pos=htbp]
 \centering
 \caption{Leitura de pares, bloco a bloco. Nas bases tabulares (MLP), $+$ indica que o método supera a alternativa na área sob a curva de trocas ($p_{\mathrm{Holm}} < 0{,}05$), $-$ que a alternativa o supera, e $=$ que os dois empatam. No Pet, o número é o de sementes, de oito, em que o método supera a referência na diferença de deleção.}
 \label{tab:rt_pares}
-\small
+\footnotesize
 \renewcommand{\arraystretch}{1.2}
 \begin{tabular*}{\textwidth}{@{\extracolsep{\fill}} l l ccccccc}
 \toprule
@@ -246,23 +246,24 @@ No Pet, o mapa supera o piso e a ordem aleatória em todas as sementes e blocos,
 
 \begin{table}[pos=htbp]
 \centering
-\caption{Construção do contrafactual no MLP, em \texttt{b3}, nas quinze bases tabulares. Cada célula compara o Algoritmo \ref{alg:contrafactual} à alternativa da coluna: $+$ indica que o Algoritmo é melhor (mais válido, mais esparso, mais próximo de $x_i$ ou mais plausível), $-$ que a alternativa é melhor, e $=$ que os dois empatam, com o $p_{\mathrm{Holm}}$ entre parênteses. Do DiCE, toma-se o contrafactual válido mais esparso.}
+\caption{Construção do contrafactual no MLP, em \texttt{b3}, nas quinze bases tabulares. Cada célula compara o Algoritmo \ref{alg:contrafactual} à alternativa da coluna: $+$ indica que o Algoritmo é melhor (mais válido, mais esparso, mais próximo de $x_i$, mais plausível ou com menos avaliações do modelo), $-$ que a alternativa é melhor, e $=$ que os dois empatam, com o $p_{\mathrm{Holm}}$ entre parênteses. Do DiCE, toma-se o contrafactual válido mais esparso, e o traço indica que as suas avaliações do modelo não foram contadas.}
 \label{tab:rt_contrafactual}
-\small
+\footnotesize
 \renewcommand{\arraystretch}{1.25}
 \begin{tabular*}{\textwidth}{@{\extracolsep{\fill}} l ccccc}
 \toprule
-Medida & Sem $\Omega$ & Ranking fixo & Guiada pela saída & Ordem aleatória & DiCE \\
+Medida & Sem $\Omega$ & Campo fixo & Guiada pela saída & Atributo sorteado & DiCE \\
 \midrule
-Validade & $=$ ($0{,}48$) & $+$ ($0{,}001$) & $=$ ($0{,}61$) & $+$ ($<0{,}001$) & $=$ ($0{,}28$) \\
-Atributos alterados & $=$ ($0{,}094$) & $+$ ($<0{,}001$) & $=$ ($0{,}19$) & $+$ ($<0{,}001$) & $+$ ($<0{,}001$) \\
-Distância $L_1$ & $=$ ($0{,}19$) & $+$ ($<0{,}001$) & $=$ ($0{,}42$) & $+$ ($<0{,}001$) & $+$ ($<0{,}001$) \\
-Plausibilidade & $-$ ($0{,}035$) & $=$ ($0{,}45$) & $+$ ($0{,}041$) & $-$ ($0{,}012$) & $-$ ($<0{,}001$) \\
+Validade & $=$ ($0{,}40$) & $+$ ($0{,}003$) & $+$ ($0{,}012$) & $+$ ($0{,}008$) & $=$ ($0{,}56$) \\
+Atributos alterados & $=$ ($0{,}14$) & $+$ ($<0{,}001$) & $+$ ($0{,}035$) & $+$ ($<0{,}001$) & $+$ ($<0{,}001$) \\
+Distância $L_1$ & $=$ ($1{,}00$) & $+$ ($0{,}001$) & $+$ ($0{,}048$) & $+$ ($<0{,}001$) & $+$ ($<0{,}001$) \\
+Plausibilidade & $=$ ($0{,}33$) & $+$ ($<0{,}001$) & $+$ ($<0{,}001$) & $+$ ($<0{,}001$) & $-$ ($<0{,}001$) \\
+Avaliações do modelo & $-$ ($<0{,}001$) & $+$ ($<0{,}001$) & $=$ ($0{,}19$) & $+$ ($<0{,}001$) & --- \\
 \bottomrule
 \end{tabular*}
 \end{table}
 
-\paragraph*{Construção do contrafactual.} Na Tabela \ref{tab:rt_contrafactual}, recalcular a escolha a cada passo torna o contrafactual mais válido, mais esparso e mais próximo de $x_i$ do que o ranking fixo. Contra a variante guiada pela saída, o Algoritmo empata nas três primeiras medidas e é mais plausível, de modo que a geometria guia um contrafactual tão válido e tão esparso quanto o guiado pela saída sem consultá-la para escolher os atributos. Sem a fonte de gradiente, as três primeiras medidas não mudam e a plausibilidade melhora ligeiramente, de modo que, na instanciação adotada, a direção do contrafactual vem das ativações e dos parâmetros ativados. Contra o DiCE, o Algoritmo é igualmente válido, altera muito menos atributos e fica mais próximo de $x_i$, e o DiCE é mais plausível.\footnote{A consulta ao DiCE excedeu 60 segundos em 161 dos 4500 pares, dos quais 155 no \texttt{dna} e no \texttt{first-order}.} A ordem aleatória também é mais plausível. As duas alteram muitos atributos e terminam, por isso, mais perto dos objetos de treino da classe alvo. A Figura \ref{fig:rt_contrafactual} ilustra essa diferença no MNIST, em que um contrafactual se lê diretamente na imagem. O Algoritmo altera de 17 a 29 dos 784 pixels, em geral sobre os traços que distinguem as duas classes, como o laço que transforma o 7 em 9 e a barra que aproxima o 1 do 5, enquanto o DiCE altera mais de 440 pixels espalhados pela imagem. A troca é a mesma das quinze bases da suíte, em que o DiCE, por alterar quase todos os atributos, é mais plausível ($p_{\mathrm{Holm}} < 0{,}001$).
+\paragraph*{Construção do contrafactual.} Na Tabela \ref{tab:rt_contrafactual}, recalcular o campo a cada passo torna o contrafactual mais válido, mais esparso, mais próximo de $x_i$ e mais plausível do que o campo fixo em $x_i$, com menos avaliações do modelo. O Algoritmo também supera a variante guiada pela saída nas quatro primeiras medidas, com o mesmo número de avaliações, de modo que o campo da geometria escolhe atributos melhores que o gradiente da margem do modelo. Sem a fonte de gradiente, as quatro medidas não mudam e o custo cai, pois o campo deixa de exigir a derivada segunda, de modo que, na instanciação adotada, a direção do contrafactual vem das ativações e dos parâmetros ativados. Contra o DiCE, o Algoritmo é igualmente válido, altera muito menos atributos e fica mais próximo de $x_i$, e o DiCE é mais plausível.\footnote{A consulta ao DiCE excedeu 60 segundos em 161 dos 4500 pares, dos quais 155 no \texttt{dna} e no \texttt{first-order}.} O DiCE altera quase todos os atributos e termina, por isso, mais perto dos objetos de treino da classe alvo. A Figura \ref{fig:rt_contrafactual} ilustra essa diferença no MNIST, em que um contrafactual se lê diretamente na imagem. O Algoritmo altera de 7 a 25 dos 784 pixels, em geral sobre os traços que distinguem as duas classes, como o início do laço que transforma o 7 em 9 e a barra que aproxima o 1 do 5, enquanto o DiCE altera mais de 440 pixels espalhados pela imagem.
 
 \begin{figure*}[pos=htbp]
 \centering
@@ -279,7 +280,7 @@ Plausibilidade & $-$ ($0{,}035$) & $=$ ($0{,}45$) & $+$ ($0{,}041$) & $-$ ($0{,}
 \centering
 \caption{Concordância entre a datação pela geometria e a datação por intervenção: correlação de Spearman ao longo dos blocos, média entre as bases, com o IC 95\% por \textit{bootstrap}, o número de bases com correlação positiva e o $p$ do teste de que a média é positiva. No CIFAR-100, uma única base, a média e o número de sementes, de oito, com correlação positiva, sem teste.}
 \label{tab:rt_datacao}
-\small
+\footnotesize
 \renewcommand{\arraystretch}{1.25}
 \begin{tabular*}{\textwidth}{@{\extracolsep{\fill}} l cccc cccc}
 \toprule
@@ -346,7 +347,7 @@ Na datação (P6), a geometria concorda com o truncamento mesmo sem a tendência
 \centering
 \caption{Comparações de P5 nas árvores e nas florestas, nas dezesseis bases do estudo de caso, ao lado das do MLP nas quinze bases da suíte. Cada célula compara o método à alternativa da linha: $+$ indica que o método é melhor, $-$ que a alternativa é melhor, e $=$ que os dois empatam, com o $p_{\mathrm{Holm}}$ entre parênteses. Na atribuição contrastiva, a medida é a área sob a curva de trocas, cuja média para o método é de $0{,}950$ na árvore e de $0{,}860$ na floresta, e a coluna do MLP repete o bloco \texttt{b6} da Tabela \ref{tab:rt_pares}. O SHAP contrastivo é exato nas árvores e aproximado pelo KernelSHAP no MLP. No contrafactual, a coluna do MLP repete a Tabela \ref{tab:rt_contrafactual}, e o excesso sobre o mínimo é o número de atributos alterados além do contrafactual mínimo exato, calculável em seis bases. O traço indica que a comparação não se aplica ao modelo.}
 \label{tab:rt_arvores}
-\small
+\footnotesize
 \renewcommand{\arraystretch}{1.2}
 \begin{tabular*}{\textwidth}{@{\extracolsep{\fill}} l ccc}
 \toprule
@@ -365,18 +366,18 @@ Piso & $+$ ($<0{,}001$) & $+$ ($<0{,}001$) & $+$ ($<0{,}001$) \\
 Método sem o caminho & $-$ ($0{,}002$) & --- & --- \\
 \midrule
 \multicolumn{4}{l}{\textit{Contrafactual contra o DiCE}} \\
-Validade & $-$ ($0{,}010$) & $-$ ($0{,}010$) & $=$ ($0{,}28$) \\
+Validade & $-$ ($0{,}019$) & $=$ ($0{,}59$) & $=$ ($0{,}56$) \\
 Atributos alterados & $+$ ($<0{,}001$) & $+$ ($<0{,}001$) & $+$ ($<0{,}001$) \\
 Distância $L_1$ & $+$ ($<0{,}001$) & $+$ ($<0{,}001$) & $+$ ($<0{,}001$) \\
 Plausibilidade & $-$ ($<0{,}001$) & $-$ ($<0{,}001$) & $-$ ($<0{,}001$) \\
-Excesso sobre o mínimo & $=$ ($0{,}13$) & $=$ ($0{,}13$) & --- \\
+Excesso sobre o mínimo & $=$ ($0{,}062$) & $=$ ($0{,}062$) & --- \\
 \midrule
 \multicolumn{4}{l}{\textit{Contrafactual contra o Feature Tweaking}} \\
-Validade & $-$ ($<0{,}001$) & $=$ ($0{,}88$) & --- \\
-Atributos alterados & $-$ ($<0{,}001$) & $-$ ($<0{,}001$) & --- \\
+Validade & $-$ ($<0{,}001$) & $+$ ($0{,}004$) & --- \\
+Atributos alterados & $+$ ($0{,}036$) & $=$ ($0{,}083$) & --- \\
 Distância $L_1$ & $-$ ($<0{,}001$) & $-$ ($<0{,}001$) & --- \\
-Plausibilidade & $=$ ($0{,}99$) & $=$ ($0{,}99$) & --- \\
-Excesso sobre o mínimo & $=$ ($0{,}062$) & $=$ ($0{,}16$) & --- \\
+Plausibilidade & $=$ ($0{,}32$) & $=$ ($0{,}71$) & --- \\
+Excesso sobre o mínimo & $=$ ($0{,}44$) & $=$ ($0{,}062$) & --- \\
 \bottomrule
 \end{tabular*}
 \end{table}
@@ -391,7 +392,7 @@ No HELOC, a mesma referência reconstrói as regras da árvore pela geometria (T
 \centering
 \caption{Regras da árvore do HELOC (semente 0, 96 folhas, acerto de $0{,}705$) recuperadas pela geometria. Para cada nó em que algum dos 150 pares se separa, a regra recuperada é o atributo que o método põe em primeiro lugar e o intervalo em que o corte precisa estar para separar os pares em que ele acerta.}
 \label{tab:rt_regras}
-\small
+\footnotesize
 \renewcommand{\arraystretch}{1.2}
 \begin{tabular*}{\textwidth}{@{\extracolsep{\fill}} c l c c c c}
 \toprule
@@ -417,6 +418,6 @@ Total & & & & 150 & 150 \\
 \end{tabular*}
 \end{table}
 
-Na construção do contrafactual, o \textit{Feature Tweaking}, que percorre a estrutura do próprio modelo, produz contrafactuais mais esparsos e mais próximos de $x_i$ que o Algoritmo \ref{alg:contrafactual} nos dois modelos, com mediana de $3{,}5$ atributos alterados a menos na árvore e de $2{,}3$ na floresta ($p_{\mathrm{Holm}} < 0{,}001$), e mais válidos na árvore ($p_{\mathrm{Holm}} < 0{,}001$). Na floresta, a validade empata ($p_{\mathrm{Holm}} = 0{,}88$), e nos dois modelos a plausibilidade também ($p_{\mathrm{Holm}} = 0{,}99$). Contra o DiCE, que não usa a estrutura do modelo, a troca é a mesma do MLP. O Algoritmo altera em mediana $23$ atributos a menos nos dois modelos e fica mais próximo de $x_i$ ($p_{\mathrm{Holm}} < 0{,}001$), e o DiCE é mais plausível ($p_{\mathrm{Holm}} < 0{,}001$). A diferença está na validade, em que o DiCE supera o Algoritmo nas árvores ($p_{\mathrm{Holm}} = 0{,}010$) e empata com ele no MLP ($p_{\mathrm{Holm}} = 0{,}28$). O excesso de atributos alterados sobre o contrafactual mínimo não difere entre os métodos ($p_{\mathrm{Holm}} \geq 0{,}062$). No HELOC, com os quatro atributos imutáveis congelados, a validade é baixa em todos os métodos, de $0{,}08$ a $0{,}74$ entre sementes e modelos, base em que o atributo imutável da estimativa externa de risco é o da raiz da árvore e de quatro dos seus 14 nós de separação (Tabela \ref{tab:rt_regras}).
+Na construção do contrafactual, o \textit{Feature Tweaking}, que percorre a estrutura do próprio modelo, produz contrafactuais mais próximos de $x_i$ que o Algoritmo \ref{alg:contrafactual} nos dois modelos ($p_{\mathrm{Holm}} < 0{,}001$). Na árvore, ele é também mais válido ($p_{\mathrm{Holm}} < 0{,}001$) e usa menos avaliações do modelo ($p_{\mathrm{Holm}} = 0{,}018$), e o Algoritmo altera menos atributos ($p_{\mathrm{Holm}} = 0{,}036$). Na floresta, o Algoritmo é mais válido ($p_{\mathrm{Holm}} = 0{,}004$), e os atributos alterados e as avaliações empatam ($p_{\mathrm{Holm}} \geq 0{,}083$). A plausibilidade empata nos dois modelos ($p_{\mathrm{Holm}} \geq 0{,}32$). Contra o DiCE, que não usa a estrutura do modelo, a troca é a mesma do MLP. O Algoritmo altera, em média, cerca de 100 atributos a menos nos dois modelos e fica mais próximo de $x_i$ ($p_{\mathrm{Holm}} < 0{,}001$), e o DiCE é mais plausível ($p_{\mathrm{Holm}} < 0{,}001$). Na validade, o DiCE supera o Algoritmo na árvore ($p_{\mathrm{Holm}} = 0{,}019$) e empata com ele na floresta ($p_{\mathrm{Holm}} = 0{,}59$) e no MLP ($p_{\mathrm{Holm}} = 0{,}56$). O excesso de atributos alterados sobre o contrafactual mínimo não difere entre os métodos ($p_{\mathrm{Holm}} \geq 0{,}062$). No HELOC, com os quatro atributos imutáveis congelados, a validade na árvore é baixa em todos os métodos, de $0{,}08$ a $0{,}49$ entre sementes, base em que o atributo imutável da estimativa externa de risco é o da raiz da árvore e de quatro dos seus 14 nós de separação (Tabela \ref{tab:rt_regras}). Na floresta, ela vai de $0{,}60$ a $0{,}92$ no Algoritmo e no DiCE e de $0{,}31$ a $0{,}74$ no \textit{Feature Tweaking}.
 
-\textit{A resposta do estudo de caso é, portanto, que o método se aplica a modelos sem ativações contínuas nem gradiente pela simples troca das fontes. Nas árvores e nas florestas, a geometria reflete a decisão, o erro e a confusão acima do piso em todas as profundidades, e a sua datação concorda com a do truncamento. A composição, porém, não supera a distribuição de classes do nó, que concentra a informação sobre a decisão desses modelos. Na leitura de pares, o método empata com o SHAP contrastivo exato na árvore, fica pouco abaixo dele na floresta e supera as demais alternativas nos dois modelos. Ele põe o atributo do nó de separação quase sempre em primeiro lugar, mesmo sem a fonte do caminho, e reconstrói todas as regras da árvore no HELOC. Na construção do contrafactual, ele perde em esparsidade para o Feature Tweaking, que usa a estrutura do modelo, e repete contra o DiCE a troca do MLP: é mais esparso e mais próximo de $x_i$, e o DiCE é mais plausível e, nas árvores, mais válido.}
+\textit{A resposta do estudo de caso é, portanto, que o método se aplica a modelos sem ativações contínuas nem gradiente pela simples troca das fontes. Nas árvores e nas florestas, a geometria reflete a decisão, o erro e a confusão acima do piso em todas as profundidades, e a sua datação concorda com a do truncamento. A composição, porém, não supera a distribuição de classes do nó, que concentra a informação sobre a decisão desses modelos. Na leitura de pares, o método empata com o SHAP contrastivo exato na árvore, fica pouco abaixo dele na floresta e supera as demais alternativas nos dois modelos. Ele põe o atributo do nó de separação quase sempre em primeiro lugar, mesmo sem a fonte do caminho, e reconstrói todas as regras da árvore no HELOC. Na construção do contrafactual, ele fica mais longe de $x_i$ que o Feature Tweaking, que usa a estrutura do modelo, mas é mais esparso que ele na árvore e mais válido na floresta. Contra o DiCE, repete a troca do MLP: é mais esparso e mais próximo de $x_i$, e o DiCE é mais plausível e, na árvore, mais válido.}

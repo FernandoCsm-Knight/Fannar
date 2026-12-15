@@ -1,9 +1,10 @@
 """Estudo de caso: construcao do contrafactual (P5) na arvore de decisao e na floresta aleatoria.
 
-Pares como em `tree_case_study.py`. O Algoritmo `alg:contrafactual` (alvo x̄ = media dos 5 objetos preditos
-na classe de j mais proximos de i na Gram conjunta da ultima profundidade; ganho pela derivada do kernel na
-representacao, com as fontes da arvore na ultima profundidade e o centroide de c_j nos objetos da amostra
-da Gram preditos c_j, como no MLP) e comparado a:
+Pares como em `tree_case_study.py`. O Algoritmo `alg:contrafactual` (valores-alvo dos 5 objetos preditos na
+classe de j mais proximos de i na Gram conjunta da ultima profundidade; sem campo, pois a arvore nao e
+diferenciavel: o atributo do passo e o de maior ganho pela derivada do kernel na representacao ao levar
+cada atributo a cada valor de vizinho, com as fontes da arvore na ultima profundidade e o centroide de c_j
+nos objetos da amostra da Gram preditos c_j; o passo fica se aumentar k̄_{c_j}) e comparado a:
 
   DiCE              metodo genetico (Mothilal et al., 2020); o contrafactual valido mais esparso e a media
                     dos validos;
@@ -12,8 +13,9 @@ da Gram preditos c_j, como no MLP) e comparado a:
 No HELOC, os atributos imutaveis ficam congelados no Algoritmo e no DiCE (que admitem a restricao); no
 Feature Tweaking, que nao a admite, os contrafactuais que os alteram contam como invalidos. Medidas: validade, atributos alterados, distancia L1 padronizada, plausibilidade,
 avaliacoes do modelo e tempo. Nas bases com F ≤ 24, os atributos alterados tambem em relacao ao minimo exato
-(o menor subconjunto de atributos levados a x̄ que muda a predicao, por enumeracao): as tecnicas que nao
-caminham em direcao a x̄, e o Algoritmo quando para numa fracao t < 1, podem ficar abaixo dele.
+(o menor subconjunto de atributos levados a x̄, a media dos 5 vizinhos, que muda a predicao, por
+enumeracao): as tecnicas que nao caminham em direcao a x̄ podem ficar abaixo dele. Com `--reuse-from`, o
+DiCE e o Feature Tweaking sao lidos das rodadas anteriores (mesmos pares).
 
 Uso:
     python tree_counterfactual.py
@@ -31,8 +33,8 @@ from src import suite as S
 from src import trees as T
 from src.attributions import build_dice, dice_counterfactuals
 from src.data_tabular import DATASETS, feature_names, load_tabular, split, standardize
-from src.pairs import (CountingPredict, cf_metrics, counterfactual, minimal_flip, normalize_rows, representation_gain,
-                       select_pairs, timed)
+from src.pairs import (CountingPredict, cf_metrics, class_similarity, counterfactual, minimal_flip, normalize_rows,
+                       representation_gain, select_pairs, timed)
 from src.sampling import gram_sample
 
 METHODS = ("Algoritmo", "DiCE (mais esparso)", "DiCE (média)", "Feature Tweaking")
@@ -42,7 +44,7 @@ METRICS = {"validade": ("valid", True), "atributos alterados": ("n_changed", Fal
            "tempo (s)": ("seconds", False)}
 
 
-def run_model(name, kind, X_tr, y_tr, X_va, y_va, X_te, Xs_te, y_te, scale, seed, args) -> dict:
+def run_model(name, kind, X_tr, y_tr, X_va, y_va, X_te, Xs_te, y_te, scale, seed, args, old=None) -> dict:
     model, _, leaf = T.fit(kind, X_tr, y_tr, X_va, y_va, seed)
     geo = T.Geometry(model, scale)
     full = geo.max_depth
@@ -52,21 +54,24 @@ def run_model(name, kind, X_tr, y_tr, X_va, y_va, X_te, Xs_te, y_te, scale, seed
     allowed = T.mutable_indices(name, feature_names(name))
     frozen = np.setdiff1d(np.arange(F), allowed)
     base_predict = lambda Z: model.predict(np.asarray(Z, np.float32))  # noqa: E731
-    dice = None if args.no_dice else build_dice(model, X_tr, y_tr, seed)
+    dice = None if (args.no_dice or old is not None) else build_dice(model, X_tr, y_tr, seed)
     source, targets = T.pair_rule(name, preds, y_te)
     pool = {c: (np.flatnonzero(preds == c), geo.encode(X_te[preds == c], full)) for c in np.unique(preds)}
     encode = lambda X: {k: normalize_rows(v) for k, v in geo.encode(np.asarray(X), full).items()}  # noqa: E731
     sample = gram_sample(np.searchsorted(model.classes_, y_te), len(model.classes_), seed)
     ref_all = encode(X_te[sample])
     records = []
-    for i, j in select_pairs(preds, y_te, Xs_te, rng, args.pairs, source, targets):
+    for n_pair, (i, j) in enumerate(select_pairs(preds, y_te, Xs_te, rng, args.pairs, source, targets)):
         xi, cj = X_te[i].astype(np.float64), preds[j]
         idx, enc = pool[cj]
         d = geo.joint_distance(geo.cos_from(geo.encode(xi[None], full), enc), args.shift)[0]
         S_ = X_te[idx[np.argsort(d)[: args.k_target]]].astype(np.float64)
         mu = S_.mean(0)
         target_train = X_tr[preds_tr == cj]
-        k_min = minimal_flip(base_predict, xi, mu, cj, allowed) if F <= args.max_exact else None
+        if old is not None:  # o minimo so depende de x_i, de x̄ e do modelo: o mesmo da rodada anterior
+            k_min = old["pairs"][n_pair]["k_min"]
+        else:
+            k_min = minimal_flip(base_predict, xi, mu, cj, allowed) if F <= args.max_exact else None
         res = {}
 
         predict = CountingPredict(base_predict)
@@ -81,7 +86,11 @@ def run_model(name, kind, X_tr, y_tr, X_va, y_va, X_te, Xs_te, y_te, scale, seed
             return representation_gain({k: v[:1] for k, v in u.items()}, {k: v[1:] for k, v in u.items()}, ref,
                                        args.shift)
 
-        (x, _, valid), sec = timed(counterfactual, predict, xi, mu, cj, allowed, "seq", rng, gain)
+        def score(Z):
+            evals[0] += len(Z)
+            return class_similarity(encode(Z), ref, args.shift)
+
+        (x, _, valid), sec = timed(counterfactual, predict, xi, S_, cj, allowed, score, None, gain, "seq", rng)
         res["Algoritmo"] = cf_metrics(x, xi, valid, scale, target_train, sec, predict.calls + evals[0])
 
         if dice is not None:
@@ -93,9 +102,14 @@ def run_model(name, kind, X_tr, y_tr, X_va, y_va, X_te, Xs_te, y_te, scale, seed
             res["DiCE (média)"] = ({k: (float(np.mean([m[k] for m in ms])) if k != "valid" else True) for k in ms[0]}
                                    if ms else fail)
 
-        (x_ft, ev), sec = timed(T.feature_tweaking, model, xi, cj, scale, frozen=frozen)
-        ok = x_ft is not None and not np.any(np.abs(x_ft[frozen] - xi[frozen]) > 1e-9)
-        res["Feature Tweaking"] = cf_metrics(x_ft if ok else xi, xi, ok, scale, target_train, sec, ev)
+        if old is not None:
+            o = old["pairs"][n_pair]
+            assert (o["i"], o["j"]) == (int(i), int(j)), f"{name} {kind}: pares diferentes da rodada anterior"
+            res |= {m: o["methods"][m] for m in METHODS[1:] if m in o["methods"]}
+        else:
+            (x_ft, ev), sec = timed(T.feature_tweaking, model, xi, cj, scale, frozen=frozen)
+            ok = x_ft is not None and not np.any(np.abs(x_ft[frozen] - xi[frozen]) > 1e-9)
+            res["Feature Tweaking"] = cf_metrics(x_ft if ok else xi, xi, ok, scale, target_train, sec, ev)
 
         for m in res.values():
             m["excess"] = float(m["n_changed"] - k_min) if (k_min is not None and m["valid"]) else float("nan")
@@ -122,8 +136,13 @@ def run_one(name: str, seed: int, args) -> dict:
     _, _, Xs_te = standardize(X[tr], X[va], X[te])
     scale = np.maximum(X_tr.std(0), 1e-6)
     result = {"dataset": name, "seed": seed, "models": {}, "compare": {}}
+    old = None
+    if args.reuse_from:
+        import json
+        old = json.loads((Path(args.reuse_from) / f"{name}_s{seed}.json").read_text(encoding="utf-8"))["models"]
     for kind in args.models:
-        r = run_model(name, kind, X_tr, y[tr], X_va, y[va], X_te, Xs_te, y[te], scale, seed, args)
+        r = run_model(name, kind, X_tr, y[tr], X_va, y[va], X_te, Xs_te, y[te], scale, seed, args,
+                      None if old is None else old[kind])
         result["compare"] |= r.pop("compare")
         result["models"][kind] = r
     result["test_acc"] = result["models"][args.models[0]]["test_acc"]
@@ -160,6 +179,7 @@ def main() -> None:
     ap.add_argument("--max-exact", type=int, default=24)
     ap.add_argument("--dice-cfs", type=int, default=5)
     ap.add_argument("--no-dice", action="store_true")
+    ap.add_argument("--reuse-from", default=None, help="pasta runs/ de onde ler o DiCE e o Feature Tweaking")
     ap.add_argument("--shift", type=float, default=1.0)
     ap.add_argument("--out", default="outputs/tree_counterfactual")
     args = ap.parse_args()

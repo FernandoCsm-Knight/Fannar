@@ -1,20 +1,20 @@
 """P5 no MLP: o que precisaria mudar em i para que o modelo o classificasse como j? (Algoritmo `alg:contrafactual`)
 
-Pares como em `tabular_differences.py`. O alvo e a media μ dos k = 5 objetos do teste preditos na classe
-de j mais proximos de i na Gram conjunta do bloco. Em cada passo, o atributo escolhido e o de maior ganho
-pela derivada do kernel na representacao (`src/pairs.representation_gain`): o gradiente da similaridade
-media de u(x) ao centroide de c_j (os objetos da amostra da Gram preditos c_j), projetado no deslocamento
-da representacao ao levar o atributo a μ_f; o atributo anda de x_f a μ_f nas fracoes 1/4, 1/2, 3/4 e 1
-ate a predicao mudar. Variantes (`src/pairs.counterfactual`):
+Pares como em `tabular_differences.py`. Os valores-alvo vem dos k = 5 objetos do teste preditos na classe
+de j mais proximos de i na Gram conjunta do bloco. Em cada passo, o campo v = ∇_x k̄_{c_j} (a derivada da
+similaridade media ao centroide de c_j no espaco do kernel, por diferenciacao automatica) escolhe o atributo
+f de maior |v_f| entre os que tem valor de vizinho no sentido de v_f; x_f anda ate esses valores nas fracoes
+1/4, 1/2, 3/4 e 1 ate a predicao mudar, ou fica o candidato de maior k̄_{c_j} exato (`src/pairs.counterfactual`).
+Variantes:
 
-  sequencial   o Algoritmo, recalculando o ganho a cada passo
+  sequencial   o Algoritmo, recalculando o campo a cada passo
   sem Ω        o mesmo, com o kernel so de A e W
-  fixo         o ganho calculado uma vez, a partir de x_i
-  saída        guiado pelo ganho na margem f_{c_j} − f_{c_i} do modelo, como o NICE
-  aleatória    ordem aleatoria entre os atributos que diferem de μ
+  fixo         o campo calculado uma vez, em x_i
+  saída        guiado pelo campo da margem f_{c_j} − f_{c_i} do modelo, como o NICE
+  aleatória    atributo ao acaso entre os que tem valor de vizinho diferente
 
 e o DiCE (metodo genetico, como no estudo de caso das arvores), do qual se reportam o contrafactual mais
-esparso e a media dos validos.
+esparso e a media dos validos. Com `--dice-from`, o DiCE e lido das rodadas anteriores (mesmos pares).
 
 Medidas (Guidotti, 2022): validade, numero de atributos alterados, distancia L1 padronizada a x_i,
 plausibilidade (distancia padronizada ao objeto de treino mais proximo predito na classe alvo), avaliacoes
@@ -29,6 +29,7 @@ Uso:
 from __future__ import annotations
 
 import argparse
+import json
 from pathlib import Path
 
 import numpy as np
@@ -37,12 +38,14 @@ import torch
 from src import suite as S
 from src.data_tabular import DATASETS
 from src.attributions import DICE_TIMEOUTS, TorchClassifier, build_dice, dice_counterfactuals
-from src.pairs import CountingPredict, cf_metrics, counterfactual, representation_gain, select_pairs, timed
+from src.pairs import CountingPredict, cf_metrics, class_similarity, counterfactual, select_pairs, timed
 from src.sampling import gram_sample
-from src.tabular import add_recipe_args, joint_distances, prepare, predict_fn, representations
+from src.tabular import (add_recipe_args, class_field, joint_distances, margin_field, prepare, predict_fn,
+                         representations)
 
-VARIANTS = {"sequencial": ("seq", ("params", "activations", "grads")), "sem Ω": ("seq", ("params", "activations")),
-            "fixo": ("fixed", ("params", "activations", "grads")), "saída": ("seq", None), "aleatória": ("random", None)}
+ALL = ("params", "activations", "grads")
+VARIANTS = {"sequencial": ("seq", ALL), "sem Ω": ("seq", ("params", "activations")), "fixo": ("fixed", ALL),
+            "saída": ("seq", None), "aleatória": ("random", ALL)}
 DICE = ("DiCE (mais esparso)", "DiCE (média)")
 METHODS = (*VARIANTS, *DICE)
 METRICS = {"validade": ("valid", True), "atributos alterados": ("n_changed", False), "L1": ("l1", False),
@@ -60,48 +63,63 @@ def run_one(name: str, seed: int, args, device) -> dict:
     ref_all = {keys: representations(d.model, d.X_te[sample], device, args.block, args.fixed_target, keys)
                for _, keys in VARIANTS.values() if keys is not None}
     DICE_TIMEOUTS[0] = 0
-    dice = build_dice(TorchClassifier(d.model, device), d.X_tr, d.y_tr, seed)
+    old = None
+    if args.dice_from:
+        old = json.loads((Path(args.dice_from) / f"{name}_s{seed}.json").read_text(encoding="utf-8"))
+    else:
+        dice = build_dice(TorchClassifier(d.model, device), d.X_tr, d.y_tr, seed)
     records = []
-    for i, j in select_pairs(preds, d.y_te, d.X_te, rng, args.pairs):
+    for n_pair, (i, j) in enumerate(select_pairs(preds, d.y_te, d.X_te, rng, args.pairs)):
         xi, ci, cj = d.X_te[i].astype(np.float64), int(preds[i]), int(preds[j])
         pool = np.flatnonzero(preds == cj)
         dist = joint_distances(d.model, xi[None], d.X_te[pool], device, args.fixed_target, args.shift,
                                [args.block])[args.block][0]
         S_ = d.X_te[pool[np.argsort(dist)[: args.k_target]]].astype(np.float64)
-        mu = S_.mean(0)
         target_train = d.X_tr[preds_tr == cj]
         rec = {"i": i, "j": j, "pred_i": ci, "pred_j": cj, "variants": {}}
         in_class = preds[sample] == cj
-        if not in_class.any():  # nenhum objeto da amostra predito c_j: o centroide dos k vizinhos
+        if not in_class.any():  # nenhum objeto da amostra predito c_j: os k vizinhos como referencia
             in_class = None
         for label, (mode, keys) in VARIANTS.items():
             predict = CountingPredict(base_predict)
             evals = [0]
-            ref = None
-            if keys is not None:
+            if keys is None:  # saida (NICE): campo e escore na margem f_cj − f_ci
+                base_field = margin_field(d.model, device, ci, cj)
+
+                def score(T):
+                    evals[0] += len(T)
+                    with torch.no_grad():
+                        z = d.model(torch.from_numpy(np.asarray(T, np.float32)).to(device))
+                    return (z[:, cj] - z[:, ci]).double().cpu().numpy()
+            else:
                 ref = ({k: v[in_class] for k, v in ref_all[keys].items()} if in_class is not None else
                        representations(d.model, S_, device, args.block, args.fixed_target, keys))
+                base_field = class_field(d.model, device, args.block, args.fixed_target, ref, args.shift)
 
-            def gain(x, cand, keys=keys, ref=ref):
-                evals[0] += len(cand) + 1
-                if keys is None:  # saida (NICE)
-                    with torch.no_grad():
-                        z = d.model(torch.from_numpy(np.concatenate([x[None], cand]).astype(np.float32)).to(device))
-                        m = (z[:, cj] - z[:, ci]).double().cpu().numpy()
-                    return m[1:] - m[0]
-                u = representations(d.model, np.concatenate([x[None], cand]), device, args.block,
-                                    args.fixed_target, keys)
-                return representation_gain({k: v[:1] for k, v in u.items()}, {k: v[1:] for k, v in u.items()},
-                                           ref, args.shift)
+                def score(T, keys=keys, ref=ref):
+                    evals[0] += len(T)
+                    u = representations(d.model, T, device, args.block, args.fixed_target, keys)
+                    return class_similarity(u, ref, args.shift)
 
-            (x, changed, valid), seconds = timed(counterfactual, predict, xi, mu, cj, range(F), mode, rng, gain)
+            def field(x, base_field=base_field):
+                evals[0] += 1
+                return base_field(x)
+
+            (x, changed, valid), seconds = timed(counterfactual, predict, xi, S_, cj, range(F), score,
+                                                 None if mode == "random" else field, None, mode, rng)
             rec["variants"][label] = cf_metrics(x, xi, valid, scale, target_train, seconds, predict.calls + evals[0])
-        cfs, seconds = timed(dice_counterfactuals, dice, xi, cj, args.dice_cfs, timeout=args.dice_timeout)
-        ms = [cf_metrics(c, xi, True, scale, target_train, seconds) for c in cfs if base_predict(c[None])[0] == cj]
-        fail = cf_metrics(xi, xi, False, scale, target_train, seconds)
-        rec["variants"]["DiCE (mais esparso)"] = min(ms, key=lambda m: (m["n_changed"], m["l1"])) if ms else fail
-        rec["variants"]["DiCE (média)"] = ({k: (float(np.mean([m[k] for m in ms])) if k != "valid" else True)
-                                            for k in ms[0]} if ms else fail)
+        if old is not None:
+            o = old["pairs"][n_pair]
+            assert (o["i"], o["j"]) == (int(i), int(j)), f"{name} s{seed}: pares diferentes da rodada do DiCE"
+            for k in DICE:
+                rec["variants"][k] = o["variants"][k]
+        else:
+            cfs, seconds = timed(dice_counterfactuals, dice, xi, cj, args.dice_cfs, timeout=args.dice_timeout)
+            ms = [cf_metrics(c, xi, True, scale, target_train, seconds) for c in cfs if base_predict(c[None])[0] == cj]
+            fail = cf_metrics(xi, xi, False, scale, target_train, seconds)
+            rec["variants"]["DiCE (mais esparso)"] = min(ms, key=lambda m: (m["n_changed"], m["l1"])) if ms else fail
+            rec["variants"]["DiCE (média)"] = ({k: (float(np.mean([m[k] for m in ms])) if k != "valid" else True)
+                                                for k in ms[0]} if ms else fail)
         records.append(rec)
     compare = {}
     for metric, (key, higher) in METRICS.items():
@@ -139,7 +157,8 @@ def main() -> None:
     ap.add_argument("--seeds", type=int, default=3)
     ap.add_argument("--pairs", type=int, default=100)
     ap.add_argument("--block", default="b3")
-    ap.add_argument("--k-target", type=int, default=5, help="objetos da classe alvo cuja media e o alvo μ")
+    ap.add_argument("--k-target", type=int, default=5, help="vizinhos da classe alvo que dao os valores-alvo")
+    ap.add_argument("--dice-from", default=None, help="pasta runs/ de onde ler o DiCE (mesmos pares)")
     ap.add_argument("--dice-cfs", type=int, default=5)
     ap.add_argument("--dice-timeout", type=float, default=60, help="segundos por consulta do DiCE; acima, conta como nao encontrado")
     add_recipe_args(ap)

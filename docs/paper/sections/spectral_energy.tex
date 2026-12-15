@@ -67,43 +67,50 @@ em que $\Phi$ é o tensor de similaridade e $K$ o \textit{kernel} produto (Teore
 \end{equation}
 e ordena os atributos por $w_f$. Um valor alto indica um atributo cuja troca aproxima cada objeto do outro no espaço do modelo. A pontuação usa apenas o \textit{kernel}, sobre as $2F + 2$ linhas formadas por $x_i$, $x_j$ e as $F$ versões de cada um, isto é, $2F + 2$ avaliações do modelo.
 
-O ranking indica por que $i$ e $j$ diferem. A geometria também permite \emph{construir} um contrafactual, isto é, responder ao que precisaria mudar numa amostra $x_i$ para que o modelo a classificasse numa classe alvo $c$ \citep{Wachter2018, Guidotti2022}. A construção altera um atributo por vez e recalcula a escolha a cada passo, para enxergar os atributos que só importam depois que outro mudou. O alvo é a média $\bar{x}$ dos $k$ objetos preditos em $c$ mais próximos de $x_i$ na Gram, de modo que o contrafactual pode combinar características de várias amostras reais da classe alvo. O valor $\bar{x}_f$ define para onde cada atributo vai, e a ordem em que os atributos são movidos vem da geometria.
+O ranking indica por que $i$ e $j$ diferem. A geometria também permite \emph{construir} um contrafactual, isto é, responder ao que precisaria mudar numa amostra $x_i$ para que o modelo a classificasse numa classe alvo $c$ \citep{Wachter2018, Guidotti2022}. A construção altera um atributo por vez e recalcula a escolha a cada passo, para enxergar os atributos que só importam depois que outro mudou. Os valores vêm dos $k$ objetos $S$ preditos em $c$ mais próximos de $x_i$ na Gram, de modo que cada atributo só assume valores observados em amostras reais da classe alvo, e o contrafactual pode combinar valores de amostras diferentes. A geometria escolhe qual atributo mover e em que sentido.
 
 Seja $u(x) = (u_1(x), \dots, u_d(x))$ a representação de $x$, isto é, as suas $d$ fontes normalizadas, e seja $k_l$ o \textit{kernel} componente da fonte $l$, que, na instanciação adotada, é $k_l(a,b) = (1 + \langle a,b\rangle)/2$ (Equação \ref{eq:componente}). A similaridade de $x$ com a classe alvo é a média do \textit{kernel} produto entre $x$ e os objetos $C$ da amostra da Gram preditos como $c$,
 \begin{equation}\label{eq:similaridade_classe}
     \bar{k}_c(x) \;=\; \frac{1}{|C|}\sum_{z \in C} \prod_{l=1}^{d} k_l\bigl(u_l(x), u_l(z)\bigr).
 \end{equation}
-Como $k(x,x) = 1$, tem-se $d^2(x,z) = 2 - 2k(x,z)$, e aumentar $\bar{k}_c$ equivale a aproximar $x$, em média, dos objetos de $c$. O ganho de levar o atributo $f$ a $\bar{x}_f$ é a variação de $\bar{k}_c$ que essa mudança provoca, em primeira ordem,
-\begin{equation}\label{eq:ganho_contrafactual}
-    g_f(x) \;=\; \sum_{l=1}^{d} \Bigl\langle \frac{\partial \bar{k}_c}{\partial u_l},\; u_l\bigl(x^{(f\to\bar{x})}\bigr) - u_l(x) \Bigr\rangle \;\approx\; \bar{k}_c\bigl(x^{(f\to\bar{x})}\bigr) - \bar{k}_c(x),
+Como $k(x,x) = 1$, tem-se $d^2(x,z) = 2 - 2k(x,z)$, e aumentar $\bar{k}_c$ equivale a aproximar $x$, em média, dos objetos de $c$. O campo que guia a construção é o gradiente de $\bar{k}_c$ na entrada,
+\begin{equation}\label{eq:campo_contrafactual}
+    v(x) \;=\; \nabla_x \bar{k}_c(x) \;=\; \sum_{l=1}^{d} J_{u_l}(x)^{\top}\, \frac{\partial \bar{k}_c}{\partial u_l},
 \end{equation}
-em que $x^{(f\to\bar{x})}$ é $x$ com o atributo $f$ levado a $\bar{x}_f$ e
+em que $J_{u_l}$ é a jacobiana da fonte $l$ em relação à entrada e
 \begin{equation}\label{eq:gradiente_contrafactual}
     \frac{\partial \bar{k}_c}{\partial u_l} \;=\; \frac{1}{2|C|}\sum_{z \in C} u_l(z) \prod_{m \neq l} k_m\bigl(u_m(x), u_m(z)\bigr).
 \end{equation}
-O ganho é, assim, grande quando a mudança em $f$ desloca cada fonte na direção dos objetos de $c$, com peso maior para os objetos a que $x$ já se assemelha nas demais fontes. O modelo entra apenas pelas representações, obtidas por passagens para a frente, de modo que a mesma regra se aplica a modelos cujas fontes não são diferenciáveis na entrada, como as árvores de decisão (Algoritmo \ref{alg:contrafactual}).
+A componente $v_f$ indica quanto e em que sentido mover o atributo $f$ aproxima $x$ da classe alvo, com peso maior para os objetos a que $x$ já se assemelha nas demais fontes. Nas redes, $v$ é obtido por diferenciação automática, e como a fonte $\Omega$ já é uma derivada, o campo pede a derivada segunda do modelo. A cada passo, o atributo movido é o de maior $|v_f|$ entre os que têm algum valor em $S$ no sentido de $v_f$.
+
+Quando as fontes não são diferenciáveis na entrada, como nas árvores de decisão, o campo não existe, e a escolha usa o ganho de levar o atributo $f$ ao valor $z_f$ de um vizinho $z \in S$, em primeira ordem na representação,
+\begin{equation}\label{eq:ganho_contrafactual}
+    g_f(x, z) \;=\; \sum_{l=1}^{d} \Bigl\langle \frac{\partial \bar{k}_c}{\partial u_l},\; u_l\bigl(x^{(f\leftarrow z)}\bigr) - u_l(x) \Bigr\rangle \;\approx\; \bar{k}_c\bigl(x^{(f\leftarrow z)}\bigr) - \bar{k}_c(x),
+\end{equation}
+que só exige passagens para a frente. Nos dois casos, o atributo escolhido anda em frações $t$ do caminho até cada valor dos vizinhos. O primeiro candidato, em ordem de deslocamento, que o modelo classifica como $c$ encerra a construção. Caso nenhum o faça, fica o candidato de maior $\bar{k}_c$, desde que $\bar{k}_c$ aumente, e o atributo é bloqueado caso contrário (Algoritmo \ref{alg:contrafactual}).
 
 \begin{algorithm}[htbp]
-\caption{Contrafactual sequencial guiado pela geometria}
+\caption{Contrafactual guiado pelo campo de similaridade à classe alvo}
 \label{alg:contrafactual}
 \begin{algorithmic}[1]
 \Require amostra $x_i$, classe alvo $c$, objetos $C$ da amostra da Gram preditos como $c$, número de vizinhos $k$, frações $t \in \{\tfrac14, \tfrac12, \tfrac34, 1\}$
 \Ensure contrafactual $x'$ classificado como $c$, ou falha
-\State $S \gets$ os $k$ objetos preditos como $c$ mais próximos de $x_i$ segundo $d_{\mathbf{G}}$; \quad $\bar{x} \gets$ média de $S$ nos atributos
-\State $x \gets x_i$; \quad $R \gets \{f : \bar{x}_f \neq x_{i,f}\}$
-\While{$R \neq \emptyset$}
-    \State $f \gets \arg\max_{f \in R} g_f(x)$ \Comment{eq.~\eqref{eq:ganho_contrafactual}}
-    \State $R \gets R \setminus \{f\}$; \quad $a \gets x_f$
-    \For{cada fração $t$}
-        \State $x_f \gets a + t\,(\bar{x}_f - a)$
-        \If{o modelo classifica $x$ como $c$} \Return $x$ \EndIf
-    \EndFor
-\EndWhile
+\State $S \gets$ os $k$ objetos preditos como $c$ mais próximos de $x_i$ segundo $d_{\mathbf{G}}$
+\State $x \gets x_i$, \quad $B \gets \emptyset$
+\For{no máximo $2F$ passos}
+    \State $A \gets \{f \notin B : \exists\, z \in S,\ \operatorname{sinal}(z_f - x_f) = \operatorname{sinal}(v_f(x))\}$ \Comment{eq.~\eqref{eq:campo_contrafactual}}
+    \If{$A = \emptyset$} \Return falha \EndIf
+    \State $f \gets \arg\max_{f \in A} |v_f(x)|$ \Comment{árvores: o $f$ de maior $g_f(x,z)$, eq.~\eqref{eq:ganho_contrafactual}}
+    \State $V \gets \{x_f + t\,(z_f - x_f) : z \in S$ no sentido de $v_f\}$, em ordem de $|x'_f - x_f|$
+    \If{algum $x'$ com $x'_f \in V$ é classificado como $c$} \Return o primeiro \EndIf
+    \State $x^\ast \gets \arg\max_{x' : x'_f \in V} \bar{k}_c(x')$ \Comment{eq.~\eqref{eq:similaridade_classe}}
+    \If{$\bar{k}_c(x^\ast) > \bar{k}_c(x)$} $x \gets x^\ast$ \Else\ $B \gets B \cup \{f\}$ \EndIf
+\EndFor
 \State \Return falha
 \end{algorithmic}
 \end{algorithm}
 
-O contrafactual é válido por construção quando o procedimento termina, e os atributos imutáveis são respeitados retirando-os de $R$.
+O contrafactual é válido por construção quando o procedimento termina, e os atributos imutáveis são respeitados retirando-os de $A$.
 
 \subsection{Custo computacional}\label{subsec:custo}
 
@@ -111,7 +118,7 @@ A Tabela \ref{tab:custo} resume o custo assintótico do método, sem contar a ob
 
 O custo se concentra em duas etapas. A primeira é a Gram bruta, que avalia o \textit{kernel} de cada fonte sobre os $n^2$ pares de objetos e custa $\Theta(n^2\,\mathrm{dim})$. As transformações, o produto de Hadamard e a matriz de distâncias operam entrada a entrada e custam apenas $\Theta(n^2)$, de modo que a construção da geometria é ótima. A segunda é a decomposição espectral do Algoritmo \ref{alg:energia}, que custa $\Theta(n^3)$ \citep{GolubVanLoan2013} e pode ser evitada. A razão de participação depende só de $\operatorname{tr}(\mathbf{G})$ e de $\|\mathbf{G}\|_F^2$, obtidos em $\Theta(n^2)$, e os $r$ modos retidos podem ser calculados por métodos de Lanczos ou aleatorizados em $O(n^2 r)$ \citep{Halko2011}.
 
-A leitura de pares e o contrafactual operam sobre um par com $F$ atributos. O ranking de pares exige apenas o \textit{kernel} entre cada uma das $2F$ versões e os dois objetos do par, em $\Theta(F\,\mathrm{dim})$. O Algoritmo \ref{alg:contrafactual} dá no máximo $F$ passos, e cada um calcula o gradiente sobre os objetos de $C$ e o ganho dos atributos restantes, o que custa $O\bigl(F(|C| + F)\,\mathrm{dim}\bigr)$ no total.
+A leitura de pares e o contrafactual operam sobre um par com $F$ atributos. O ranking de pares exige apenas o \textit{kernel} entre cada uma das $2F$ versões e os dois objetos do par, em $\Theta(F\,\mathrm{dim})$. O Algoritmo \ref{alg:contrafactual} dá no máximo $2F$ passos. Cada um avalia o \textit{kernel} de até $4k$ candidatos contra os objetos de $C$ e, nas árvores, o ganho de até $kF$ movimentos, o que custa $O\bigl(Fk(|C| + F)\,\mathrm{dim}\bigr)$ no total.
 
 Por matriz de Gram, o método custa, assim, $\Theta(n^2\,\mathrm{dim} + n^3)$, ou $O\bigl(n^2(\mathrm{dim} + r)\bigr)$ com a decomposição truncada. O custo é polinomial em $n$, linear na dimensão das fontes e não depende do número de parâmetros do modelo. Só a leitura de pares e o contrafactual dependem do número de atributos da entrada.
 
@@ -119,7 +126,7 @@ Por matriz de Gram, o método custa, assim, $\Theta(n^2\,\mathrm{dim} + n^3)$, o
 \centering
 \caption{Custo assintótico das etapas do método, para $n$ objetos, $d$ fontes de dimensão total $\mathrm{dim}$, $r$ modos retidos e $k$ vizinhos. A segunda coluna é o custo da implementação direta, a terceira é uma alternativa mais barata, quando existe, e a quarta é o limite inferior do problema. As células vazias indicam que não há alternativa mais barata. As duas últimas linhas são por par, com $F$ atributos e $|C|$ objetos da classe alvo, sem contar as passagens pelo modelo, e o traço indica que o limite inferior não foi analisado.}
 \label{tab:custo}
-\small
+\footnotesize
 \begin{tabular}{l c c c}
 \hline
 Etapa & Direta & Alternativa & Problema \\
@@ -136,7 +143,7 @@ Energias e $\widehat{E}_{\mathrm{ratio}}$, dada a decomposição & $\Theta(nr)$ 
 Total & $\Theta(n^2 \mathrm{dim} + n^3)$ & $O\bigl(n^2(\mathrm{dim} + r)\bigr)$ & $\Omega(n^2 + n\,\mathrm{dim})$ \\
 \hline
 Leitura de pares & $\Theta(F\,\mathrm{dim})$ & & $\Omega(F\,\mathrm{dim})$ \\
-Contrafactual & $O\bigl(F(|C| + F)\,\mathrm{dim}\bigr)$ & & --- \\
+Contrafactual & $O\bigl(Fk(|C| + F)\,\mathrm{dim}\bigr)$ & & --- \\
 \hline
 \end{tabular}
 \end{table}
