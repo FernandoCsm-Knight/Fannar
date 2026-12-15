@@ -88,19 +88,25 @@ correctly predicted objects, each with its nearest object of another prediction.
 
 ## Generating a counterfactual
 
-`counterfactual()` applies the paper's sequential search to a numeric row in the interpreter's
-`X`. Pass a target class in the same encoding as `interp.predictions`. For `TreeInterpreter`,
-that is an index into `tree.classes_`. The base `Interpreter` uses the labels returned by the
-extractor. The search uses model predictions and can run without true labels or a prior `fit()`.
+`counterfactual()` applies the paper's algorithm to a numeric row in the interpreter's `X`. Pass
+a target class in the same encoding as `interp.predictions`. For `TreeInterpreter`, that is an
+index into `tree.classes_`. The base `Interpreter` uses the labels returned by the extractor. The
+search uses model predictions and can run without true labels or a prior `fit()`.
 
 1. Find the `k` nearest rows that the model predicts as the target class. Distance comes from
    the product of the shifted cosine kernels $(1 + \langle u_l(x), u_l(z) \rangle)/2$ over the
-   selected layer's normalized sources. Average those neighbors in input space.
-2. For each remaining mutable feature, score a full move to its value in that mean. The score
-   projects the change in the sources onto the derivative of mean kernel similarity to **all**
-   target-class rows in `X`.
-3. Try 25%, 50%, 75%, and 100% of the highest-scoring move. Return the first candidate the model
-   predicts as the target. If every fraction misses, keep the full move and recompute the scores.
+   selected layer's normalized sources. Their values are the only ones the search may copy.
+2. Pick one mutable feature. The objective is $\bar k_c(x)$, the mean joint kernel of $x$ to
+   **all** target-class rows in `X`.
+   - For a PyTorch model, the pick follows the field $\nabla_x \bar k_c$, computed by automatic
+     differentiation. The search takes the feature with the largest $|\partial \bar k_c/\partial x_f|$
+     among those with a neighbor value in the direction of the field.
+   - For other models, such as trees, it scores a full move to each neighbor value by the
+     first-order change of $\bar k_c$ in the representation and takes the best one.
+3. Try 25%, 50%, 75%, and 100% of the way to each neighbor value of that feature, nearest first.
+   Return the first candidate the model predicts as the target. Otherwise keep the candidate
+   with the largest $\bar k_c$ if it raises $\bar k_c$, or block the feature if none does. Stop
+   after $2F$ steps.
 
 `layer` defaults to the last extracted layer. `k` defaults to the interpreter's `k` (initially 5)
 and is capped at the number of target rows. The pipeline selects source names. The search uses
@@ -117,19 +123,19 @@ result = interp.counterfactual(0, target=target, k=2, mutable=[0])
 
 if result.valid:
     print(tree.predict(result.candidate[None])[0], result.candidate.tolist())
-    # high [5.75, 10.0]
+    # high [5.0, 10.0]
 ```
 
-`result.neighbors` indexes the rows used to compute the mean, and `result.changed` lists the
-feature indices in the order searched. If the search exhausts the available moves or the target
-class has no reference rows, `result.valid` is `False` and `result.candidate` is the last attempted
-row, or a copy of the original if no move was made. If the original already has the target
+`result.neighbors` indexes the rows whose values the search may copy, and `result.changed` lists
+the feature indices in the order they were first moved. If the search runs out of moves or the
+target class has no reference rows, `result.valid` is `False` and `result.candidate` is the last
+kept row, or a copy of the original if no move was kept. If the original already has the target
 prediction, the result is valid with zero changes.
 
 Use `mutable` to specify the indices of continuous features the search may change. Include only
-columns for which averaging and interpolation produce meaningful inputs. The search is greedy
-and may exhaust its moves without reaching an attainable target. See the
-[runnable example](../examples.md#sequential-counterfactual-with-a-tree) and the
+columns for which interpolation toward a neighbor's value produces meaningful inputs. The search
+is greedy and may run out of moves without reaching an attainable target. See the
+[runnable example](../examples.md#counterfactual-with-a-tree) and the
 [API reference](../reference/explanations.md#fannar.CounterfactualResult).
 
 ## Energy maps

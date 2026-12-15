@@ -217,6 +217,46 @@ class TorchSources:
         return Sources(layers, logits.argmax(1), z / z.sum(1, keepdims=True), logits,
                        {"target": self.target, "fixed_class": self.fixed_class, "grid": self.grid})
 
+    def similarity_field(self, x, layer: str, names: Sequence[str], references: Sequence[np.ndarray]) -> np.ndarray:
+        """Gradient, in the input, of the mean joint kernel of ``x`` to the reference rows.
+
+        ``references`` holds one matrix per name in ``names``, with the reference rows' sources
+        flattened and normalized. The kernel is the paper's product of ``(1 + <u_l(x), r_l>) / 2``.
+        The gradient source is itself a derivative, so the field differentiates the model twice.
+        """
+        module = self.layers[layer]
+        store: dict[str, torch.Tensor] = {}
+        handle = module.register_forward_hook(lambda _m, _i, out: store.__setitem__("out", _tensor_output(out)))
+        was_training = self.model.training
+        self.model.eval()
+        try:
+            xt = torch.as_tensor(np.asarray(x)[None]).to(self.device, self.dtype).requires_grad_(True)
+            with torch.enable_grad():
+                logits = self.model(xt)
+                out = store["out"]
+                a = _pool(out, self.grid, self.layout, self._cap).double()
+                rows: dict[str, torch.Tensor] = {"activations": a}
+                if "gradients" in names:
+                    g = torch.autograd.grad(self._margin(logits, self._targets(logits)).sum(), out,
+                                            create_graph=True)[0]
+                    rows["gradients"] = _pool(g, self.grid, self.layout, self._cap).double()
+                if "parameters" in names:
+                    w = self._weight_for(layer, module, a.shape[1])
+                    if w is None:
+                        raise ValueError(f"no weight found for layer {layer!r}")
+                    rows["parameters"] = torch.einsum("ncp,cf->nfp", a, w.double().to(a.device))
+                joint = None
+                for name, ref in zip(names, references):
+                    u = rows[name].reshape(1, -1)
+                    u = u / torch.clamp(u.norm(dim=1, keepdim=True), min=1e-300)
+                    k = (1 + u @ torch.as_tensor(np.asarray(ref, dtype=np.float64), device=u.device).T) / 2
+                    joint = k if joint is None else joint * k
+                return torch.autograd.grad(joint.mean(), xt)[0][0].double().cpu().numpy()
+        finally:
+            handle.remove()
+            self.model.zero_grad(set_to_none=True)
+            self.model.train(was_training)
+
     # ------------------------------------------------------------------ positions of one input
     def positions(self, x, layer: str, max_side: int | None = 32) -> dict[str, np.ndarray]:
         """Sources with the *positions* of one input as objects: ``{source: (P, C or F)}``.

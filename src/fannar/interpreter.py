@@ -301,8 +301,8 @@ class Interpreter:
         layer:
             Layer used for the search. Defaults to the last extracted layer.
         k:
-            Number of nearest target-class rows averaged in input space. Defaults to the
-            interpreter's ``k``. Uses all available target rows when fewer than ``k`` exist.
+            Number of nearest target-class rows whose values the search may copy. Defaults to
+            the interpreter's ``k``. Uses all available target rows when fewer than ``k`` exist.
         mutable:
             Feature indices the search may change. ``None`` allows every feature.
 
@@ -315,9 +315,12 @@ class Interpreter:
         Notes
         -----
         The search uses the pipeline's source names and the paper's product of shifted cosine
-        kernels. It reranks single-feature moves after each step, then tries 25%, 50%, 75% and
-        100% of the chosen move in order. If none reaches the target, the full move is kept for
-        the next step.
+        kernels. Each step picks one feature: by the field ``grad_x k̄_c`` (automatic
+        differentiation) when the extractor provides ``similarity_field``, as ``TorchSources``
+        does, and otherwise by the first-order gain of moving it to each neighbor value. It tries
+        25%, 50%, 75% and 100% of the way to each neighbor value of that feature, nearest first,
+        and returns the first that reaches the target. Otherwise it keeps the candidate with the
+        largest mean target similarity if it improves, or blocks the feature. At most 2F steps.
         """
         X = self._matrix()
         i = index(i)

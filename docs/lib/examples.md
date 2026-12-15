@@ -20,7 +20,7 @@ python examples/tabular_wine.py
 | [`quickstart_digits.py`][quickstart] | `fannar.tabular` | MLP, `digits` as 64 features | the full tour: report, plots, pairs, swap test |
 | [`tabular_wine.py`][tabular] | `fannar.tabular` | MLP, `wine` as a `DataFrame` | pandas input, named classes, pairs, errors |
 | [`tree_wine.py`][tree] | `fannar.tree` | decision tree, `wine`, text labels | depths as layers, slack scale, a tree as the floor |
-| [`counterfactual_tree.py`](#sequential-counterfactual-with-a-tree) | `fannar.tree` | decision tree, synthetic rows | a class flip with an immutable feature |
+| [`counterfactual_tree.py`](#counterfactual-with-a-tree) | `fannar.tree` | decision tree, synthetic rows | a class flip with an immutable feature |
 | [`image_digits_cnn.py`][image] | `fannar.image` | CNN, `digits` as 8×8 images | `DataLoader` input, energy map of one image |
 | [`text_keywords.py`][text] | `fannar.text` | small transformer, synthetic sentences | `wrap_hf`, automatic layers, energy per token |
 | [`custom_gram.py`][custom] | `fannar` | no model | your own sources, kernels and Gram matrices |
@@ -105,7 +105,7 @@ par (0, 83): grignolino x barbera
 parcelas por profundidade (atributo principal): {'depth1': 'alcohol', 'depth2': 'od280/...', ...}
 ```
 
-## Sequential counterfactual with a tree
+## Counterfactual with a tree
 
 Run from the repository root with the local checkout installed.
 
@@ -115,11 +115,11 @@ python examples/counterfactual_tree.py
 ```
 
 The fitted tree changes its prediction from `low` to `high` when the first feature moves from
-`2.0` to `5.75`. The immutable second feature stays at `10.0`.
+`2.0` to `5.0`, the value of the nearest `high` row. The immutable second feature stays at `10.0`.
 
 ```text
 low: [2.0, 10.0]
-high: [5.75, 10.0]
+high: [5.0, 10.0]
 Changed feature indices: [0]
 ```
 

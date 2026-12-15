@@ -160,17 +160,19 @@ dataset on its first run.
 | [`quickstart_digits.py`](examples/quickstart_digits.py) | `fannar.tabular` | the full tour: report, plots, pairs, swap test |
 | [`tabular_wine.py`](examples/tabular_wine.py) | `fannar.tabular` | `DataFrame` and categorical labels, pairs and errors |
 | [`tree_wine.py`](examples/tree_wine.py) | `fannar.tree` | depths as layers, text labels, a tree as the floor |
-| [`counterfactual_tree.py`](examples/counterfactual_tree.py) | `fannar.tree` | a sequential counterfactual with one immutable feature |
+| [`counterfactual_tree.py`](examples/counterfactual_tree.py) | `fannar.tree` | a counterfactual with one immutable feature |
 | [`image_mnist_cnn.py`](examples/image_mnist_cnn.py) | `fannar.image` | CNN on MNIST, energy maps and cross-subspace comparison of two digits |
 | [`text_keywords.py`](examples/text_keywords.py) | `fannar.text` | `wrap_hf`, automatic layers, energy per token in each block |
 | [`custom_gram.py`](examples/custom_gram.py) | `fannar` | your own sources, kernels and Gram matrices, no model |
 
-## Sequential counterfactuals
+## Counterfactuals
 
 `interp.counterfactual(i, target=class_id, k=5, mutable=[0, 2])` searches for a version of row
-`i` classified as `class_id` while allowing only features 0 and 2 to change. It uses the geometry
-of the selected layer to recompute feature gains after each full move. Each selected feature
-is tested at four fractions of the move toward the mean of the target class's nearest neighbors.
+`i` classified as `class_id` while allowing only features 0 and 2 to change. Each step moves one
+feature toward the values of the target class's nearest neighbors in the selected layer. With
+PyTorch models the feature comes from the gradient of the similarity to the target class, and
+with other models from the gain of each move in the representation. The search stops at the
+first candidate the model assigns to the target class.
 Check `result.valid` before using `result.candidate`. The
 [guide](docs/lib/guides/explanations.md#generating-a-counterfactual) explains the class encoding
 and failure cases.
